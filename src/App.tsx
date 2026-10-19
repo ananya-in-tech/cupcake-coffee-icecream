@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { SHEETS, sheetById } from "./data";
 import { AREA_COLOR, PixelMark, ToastProvider, setBaseTitle, setTitlePrefix, useNow, useRoute } from "./components/ui";
 import PixelScene from "./components/PixelScene";
+import type { SceneName } from "./pixel/scenes";
 import { today } from "./store/dates";
 import { fmtClock, tagLabel } from "./store/focus";
 import { reviewQueue, sheetProgress } from "./store/stats";
@@ -17,6 +18,16 @@ import Landing from "./pages/Landing";
 import { SyncProvider } from "./sync/SyncProvider";
 import { SyncLine } from "./components/SyncStatus";
 import { MusicProvider, useMusic } from "./components/Music";
+
+const PAGE_SCENE: Record<string, SceneName> = {
+  dashboard: "canyon",
+  sheet: "temple",
+  contests: "temple",
+  focus: "village",
+  settings: "village",
+  revise: "koi",
+  journal: "koi",
+};
 
 const NAV_GROUPS = [
   { label: "DSA", ids: ["dsa"] },
@@ -37,6 +48,8 @@ function Shell() {
   }, [state.settings.theme]);
 
   const [head, arg] = route.split("/");
+  // Each page has its own season: spring canyon, summer temple, autumn koi pond, winter village.
+  const scene = PAGE_SCENE[head] ?? "canyon";
   const sheet = head === "sheet" ? sheetById(arg) : undefined;
   // The landing page lives at #/welcome; it is also the home page until you start tracking.
   const showLanding = head === "welcome" || (head === "" && !state.settings.onboarded);
@@ -122,7 +135,7 @@ function Shell() {
       </nav>
 
       <main className={music.docked ? "with-dock" : undefined}>
-        <div className="scene-strip" aria-hidden="true"><PixelScene variant="strip" /></div>
+        <div className="scene-strip" key={scene} aria-hidden="true"><PixelScene scene={scene} kind="strip" /></div>
         {page}
       </main>
     </div>

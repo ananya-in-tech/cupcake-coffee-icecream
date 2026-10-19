@@ -160,7 +160,7 @@ export default function Landing() {
       </header>
 
       <section className="lp-hero">
-        <PixelScene variant="hero" />
+        <PixelScene scene="canyon" kind="hero" />
         <div className="lp-hero-copy">
           <h1>
             <span>Cupcake</span>
@@ -224,7 +224,18 @@ export default function Landing() {
             </div>
           </div>
         </section>
+      </div>
 
+      <section className="lp-band reveal">
+        <PixelScene scene="temple" kind="band" />
+        <div className="lp-band-copy">
+          <span className="lp-kicker">One step at a time</span>
+          <h2 className="lp-h2">Climb a little every day.</h2>
+          <p>A few problems, one revision, a timed session. The stairs get shorter when you take them daily.</p>
+        </div>
+      </section>
+
+      <div className="lp-body">
         <section className="lp-section reveal" id="features">
           <span className="lp-kicker">What's inside</span>
           <h2 className="lp-h2">Everything your prep needs, nothing it doesn't</h2>
@@ -267,13 +278,16 @@ export default function Landing() {
       </div>
 
       <section className="lp-cta reveal">
-        <PixelScene variant="strip" />
+        <PixelScene scene="koi" kind="band" />
         <h2 className="lp-h2">Show up every day. We'll keep count.</h2>
         <p>Free and private. Works offline in your browser; sign in with Google to sync across devices.</p>
         <button type="button" className="px-btn" onClick={start}>{returning ? "Open my tracker" : "Start tracking"}</button>
       </section>
 
+      <section className="lp-winter">
+        <PixelScene scene="village" kind="band" />
       <footer className="lp-foot">
+        <div className="lp-ghost" aria-hidden="true">CUPCAKE</div>
         <div className="lp-foot-card">
           <div className="lp-foot-top">
             <div className="lp-foot-about">
@@ -308,8 +322,8 @@ export default function Landing() {
             <span>Your data stays in your browser</span>
           </div>
         </div>
-        <div className="lp-ghost" aria-hidden="true">CUPCAKE</div>
       </footer>
+      </section>
     </div>
   );
 }

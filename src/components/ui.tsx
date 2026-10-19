@@ -49,12 +49,12 @@ export function Ring({ value, total, color, size = 56, label }: { value: number;
 
 /** The logo: a sunset-lit pixel mountain on an 8 × 8 grid. */
 const MARK = ["........", "...w....", "..oos...", "..ooss..", ".ooosss.", ".oovsss.", "oovvssss", "vvvvvvvv"];
-const MARK_COLORS: Record<string, string> = { w: "#ffe6d6", o: "#f79a5c", s: "#7b5cc4", v: "#5a49ad" };
+const MARK_COLORS: Record<string, string> = { w: "#fff4ee", o: "#ff9f6e", s: "#4b4aa8", v: "#28349a" };
 export function PixelMark() {
   return (
     <svg className="pixel-mark" viewBox="0 0 8 8" aria-hidden="true">
-      <rect width="8" height="8" fill="#2d2560" />
-      <rect y="0" width="8" height="3" fill="#4b45a0" />
+      <rect width="8" height="8" fill="#ec9ad6" />
+      <rect y="0" width="8" height="4" fill="#6f77e2" />
       {MARK.flatMap((row, y) => [...row].map((ch, x) => (ch === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={MARK_COLORS[ch]} />)))}
     </svg>
   );
