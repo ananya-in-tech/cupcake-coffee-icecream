@@ -10,7 +10,7 @@ import { useStore } from "../store/store";
 import { firebaseConfigured } from "../sync/firebase";
 import { FOCUS_PLAYLISTS } from "./Music";
 
-const REPO = "https://github.com/ananya-in-tech/cupcake-coffee-icecream";
+const DEV = "https://github.com/ananya-in-tech";
 
 /** The footer under every tracker page except Settings: today's numbers, every page, and your backup. */
 export default function AppFooter() {
@@ -32,7 +32,7 @@ export default function AppFooter() {
         <div className="app-foot-hero">
           <h2>Show up today. We'll keep count.</h2>
           <div className="app-foot-social">
-            <a href={REPO} target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Source code on GitHub"><GithubIcon /></a>
+            <a href={DEV} target="_blank" rel="noreferrer" aria-label="Meet the Developer" title="Meet the Developer"><GithubIcon /></a>
             <a href={FOCUS_PLAYLISTS[0].url} target="_blank" rel="noreferrer" aria-label="Deep Focus playlist on Spotify" title="Deep Focus on Spotify"><SpotifyIcon /></a>
             <a href={url("focus")} aria-label="Focus timer" title="Focus timer"><TimerIcon /></a>
             <a href={url("welcome")} aria-label="About Cupcake Coffee Icecream" title="About Cupcake Coffee Icecream"><span className="pixel-logo"><PixelMark /></span></a>

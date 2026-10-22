@@ -40,6 +40,9 @@ export default function MiniTimer() {
   const [pip, setPip] = useState<Window | null>(null);
   const pipRoot = useRef<Root | null>(null);
   const lastStart = useRef(t?.startedAt);
+  const wasOnTop = useRef(miniTimerOnTop);
+  // The always-on-top window only exists while a session runs and both mini timer settings are on.
+  const onTop = !!t && miniTimer && miniTimerOnTop && canFloatOnTop();
 
   const actions: Actions = {
     pause: () => dispatch({ type: "pauseTimer" }),
@@ -72,8 +75,10 @@ export default function MiniTimer() {
       w.document.body.appendChild(host);
       pipRoot.current = createRoot(host);
       w.addEventListener("pagehide", () => {
-        pipRoot.current?.unmount();
+        // The window can close while React is rendering (from the effect below), so unmount once that's done.
+        const root = pipRoot.current;
         pipRoot.current = null;
+        setTimeout(() => root?.unmount());
         setPip(null);
       });
       setPip(w);
@@ -83,17 +88,20 @@ export default function MiniTimer() {
   }, []);
 
   // A new session brings the mini player back, and pops it out on top when that's switched on.
+  // Switching "on top" on during a session pops it out straight away.
   useEffect(() => {
-    if (!t || t.startedAt === lastStart.current) return;
-    lastStart.current = t.startedAt;
-    setHiddenFor(null);
-    if (miniTimer && miniTimerOnTop) openPip();
-  }, [t, miniTimer, miniTimerOnTop, openPip]);
+    const started = !!t && t.startedAt !== lastStart.current;
+    const switchedOn = miniTimerOnTop && !wasOnTop.current;
+    lastStart.current = t?.startedAt;
+    wasOnTop.current = miniTimerOnTop;
+    if (started) setHiddenFor(null);
+    if (onTop && (started || switchedOn)) openPip();
+  }, [t, miniTimerOnTop, onTop, openPip]);
 
-  // Close the window once the session ends or the mini player is switched off.
+  // Close the window once the session ends or either setting is switched off.
   useEffect(() => {
-    if ((!t || !miniTimer) && pip) pip.close();
-  }, [t, miniTimer, pip]);
+    if (!onTop && pip) pip.close();
+  }, [onTop, pip]);
 
   // Keep the popped-out window's theme in step with the page.
   useEffect(() => {
@@ -110,7 +118,7 @@ export default function MiniTimer() {
   });
 
   if (!t || !miniTimer || pip || hiddenFor === t.startedAt) return null;
-  return <MiniTimerCard timer={t} aboveDock={music.docked} actions={{ ...actions, float: canFloatOnTop() ? openPip : undefined, close: () => setHiddenFor(t.startedAt) }} />;
+  return <MiniTimerCard timer={t} aboveDock={music.docked} actions={{ ...actions, float: onTop ? openPip : undefined, close: () => setHiddenFor(t.startedAt) }} />;
 }
 
 function MiniTimerCard({ timer: t, actions: a, floating, aboveDock }: { timer: RunningTimer; actions: Actions; floating?: boolean; aboveDock?: boolean }) {

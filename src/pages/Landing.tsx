@@ -79,16 +79,7 @@ export default function Landing() {
   const fileRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
-  const [solid, setSolid] = useState(false);
   useReveal(rootRef);
-
-  // The header is pinned to the top: clear over the scene, solid once you scroll.
-  useEffect(() => {
-    const on = () => setSolid(window.scrollY > 40);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
 
   // The logo leads to this page, so here it scrolls back to the top.
   const toTop = (e: React.MouseEvent) => {
@@ -103,7 +94,7 @@ export default function Landing() {
 
   return (
     <div className="lp" ref={rootRef}>
-      <header className={"lp-nav" + (solid || menu ? " solid" : "")}>
+      <header className="lp-nav">
         <nav className="lp-nav-side" aria-label="Tracks">
           <a href={url("sheet/dsa")}>DSA</a>
           <a href={url("sheet/os")}>CS subjects</a>
