@@ -177,20 +177,8 @@ export function LineChart({ points, label }: { points: { x: string; y: number }[
   );
 }
 
-/* ---------- routing ---------- */
-export function useRoute() {
-  const read = () => window.location.hash.replace(/^#\/?/, "") || "";
-  const [route, setRoute] = useState(read);
-  useEffect(() => {
-    const on = () => {
-      setRoute(read());
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
-  }, []);
-  return route;
-}
+/* ---------- routing: see src/router.ts ---------- */
+export { useRoute } from "../router";
 
 /** Re-renders the caller every `ms` while `active`, returning the current time. */
 export function useNow(active: boolean, ms = 1000) {

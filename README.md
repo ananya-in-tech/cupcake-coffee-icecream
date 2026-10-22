@@ -19,11 +19,13 @@ Built with React 18, TypeScript and Vite. It has no backend: everything is store
   - The Focus page splits your time by area and by topic for the last 7 days, the last 30 days or all time.
   - You can add sessions you forgot to track afterwards.
   - The running timer shows in the sidebar and the browser tab, and survives a page reload.
+  - While a session runs, a mini timer floats in the corner of every page with pause, save, reset and a link back to Focus. In Chrome and Edge it can pop out into a small always-on-top window (turn that on in Settings, or use its ⧉ button).
 - **Focus music**: a Spotify player embedded in the Focus page. Pick Deep Focus, lofi beats, Peaceful Piano or Brain Food, paste any playlist, album or track link, or connect your Spotify account to pick from your own playlists. If you leave the Focus page while music plays, it keeps playing in a small player in the corner. Log in to Spotify in the same browser for full songs instead of 30-second previews.
 - **Revision queue (spaced repetition)**: when you finish something, rate it *Needed help*, *Shaky* or *Clean*. *Needed help* items come back after 2, 7 and 21 days, *Shaky* ones after 7 and 21 days, and *Clean* ones never.
 - **Contests**: log contests with solved/total, rank and rating. Shows a rating chart per platform, a 12-week goal tracker and upsolve tracking.
 - **Journal**: tracked and untracked time per area, notes for each day, and problems you solved outside the lists (LeetCode daily, Codeforces, GfG POTD), which also count toward the daily goal.
-- **Settings**: daily and weekly goals, target date, theme, and JSON backup/restore.
+- **Settings**: daily and weekly goals, target date, theme, the mini timer, and JSON backup/restore. The light/dark switch is also in the header of every page.
+- **Addresses without `#`**: every page has a real address such as `/dashboard` or `/sheet/dsa`. The site root opens the landing page (`/welcome`) for new visitors and the dashboard once you've started; unknown addresses go to the landing page.
 
 ## Run it
 
@@ -32,18 +34,20 @@ npm install
 npm run dev
 ```
 
+Run the tests with `npm test`.
+
 Then open http://127.0.0.1:5173. The dev server uses 127.0.0.1 instead of localhost because Spotify sign-in doesn't accept localhost. Add `127.0.0.1` to **Firebase → Authentication → Settings → Authorized domains** so Google sign-in works there too.
 
 ## Deploy
 
-Pushing to `main` builds the app and publishes it to GitHub Pages through `.github/workflows/deploy.yml`. Turn Pages on once under **Settings → Pages → Source: GitHub Actions**.
+Pushing to `main` builds the app and publishes it to GitHub Pages through `.github/workflows/deploy.yml`. Turn Pages on once under **Settings → Pages → Source: GitHub Actions**. The workflow runs the tests first and builds with `VITE_BASE=/<repository name>/`. It also writes a `404.html` so that opening a deep link like `/sheet/dsa` directly still loads the app.
 
 ### Connect Spotify (optional)
 
 Without this, the player still works with the preset playlists and any link you paste. Connecting only adds a list of your own playlists on the Focus page.
 
 1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard), choose **Create app** and pick **Web API**.
-2. Add these redirect URIs: `http://127.0.0.1:5173/` and your GitHub Pages URL, for example `https://<your-username>.github.io/cupcakes-coffee-icecream/`.
+2. Add these redirect URIs: `http://127.0.0.1:5173/` and your GitHub Pages URL, for example `https://<your-username>.github.io/cupcake-coffee-icecream/`.
 3. Copy the **Client ID** into `.env.local` as `VITE_SPOTIFY_CLIENT_ID`. For the deployed site, also add it as a repository variable with the same name. Then restart `npm run dev`.
 
 Spotify's current rules for developer apps: the app owner needs Spotify Premium, at most 5 accounts can use the app, and each one must be added under the app's **User Management**. Liked Songs can't be embedded, so add those songs to a playlist to play them here.
@@ -78,7 +82,9 @@ src/
   data/              topic outlines (DSA and each subject) and the outline parser
   store/             state, actions, persistence, focus sessions, date helpers and derived stats
   sync/              Firebase setup, Google sign-in, cloud sync and the first-sign-in merge
-  components/        charts, heatmap, progress ring, toast, router hook, focus tag picker
+  components/        charts, heatmap, progress ring, toast, footer, mini timer, theme switch, focus tag picker
+  pixel/             the pixel-art scene engine and the four seasonal scenes
+  routing.ts         address rules (pure, tested); router.ts and paths.ts apply them in the browser
   pages/             Dashboard, SheetView, Focus, Revision, Contests, Journal, Settings
 ```
 

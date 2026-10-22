@@ -2,6 +2,7 @@ import { DiffPill, useToast } from "../components/ui";
 import { addDays, diffDays, fmt, today } from "../store/dates";
 import { reviewQueue, reviewsByDate, type DueReview } from "../store/stats";
 import { useStore } from "../store/store";
+import { url } from "../paths";
 
 export default function Revision() {
   const { state, dispatch } = useStore();
@@ -45,7 +46,7 @@ export default function Revision() {
                 <div className="li" key={r.key}>
                   <div style={{ minWidth: 0 }}>
                     <div className="row" style={{ gap: 8 }}>
-                      {r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.sheetId ? <a href={`#/sheet/${r.sheetId}`}>{r.title}</a> : <span>{r.title}</span>}
+                      {r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.sheetId ? <a href={url(`sheet/${r.sheetId}`)}>{r.title}</a> : <span>{r.title}</span>}
                       <DiffPill d={r.diff} />
                     </div>
                     <div className="sub">

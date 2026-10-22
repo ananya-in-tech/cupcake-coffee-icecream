@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useNow, useToast } from "../components/ui";
+import { canFloatOnTop } from "../components/MiniTimer";
 import { GoogleMark, ago } from "../components/SyncStatus";
 import { useSync } from "../sync/SyncProvider";
-import { today } from "../store/dates";
+import { downloadBackup } from "../store/backup";
 import { defaultState, normalize, useStore } from "../store/store";
 
 function AccountPanel() {
@@ -72,13 +73,7 @@ export default function Settings() {
   const s = state.settings;
 
   const exportData = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `cupcake-coffee-icecream-${today()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBackup(state);
     toast("Backup downloaded");
   };
 
@@ -127,6 +122,28 @@ export default function Settings() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>Mini timer</h2>
+        <p className="muted small" style={{ margin: 0, maxWidth: "65ch" }}>
+          While a focus session runs, a small player floats in the corner of every page so you can pause, save, reset or jump back to Focus.
+        </p>
+        <label className="check-row">
+          <input type="checkbox" className="check" checked={s.miniTimer} onChange={(e) => dispatch({ type: "settings", patch: { miniTimer: e.target.checked } })} />
+          <span>Show the mini timer during a focus session</span>
+        </label>
+        <label className="check-row">
+          <input type="checkbox" className="check" checked={s.miniTimerOnTop} disabled={!s.miniTimer || !canFloatOnTop()} onChange={(e) => dispatch({ type: "settings", patch: { miniTimerOnTop: e.target.checked } })} />
+          <span>
+            Keep it on top of all other apps
+            <span className="muted small" style={{ display: "block" }}>
+              {canFloatOnTop()
+                ? "When a session starts, the mini timer opens in its own small window that stays above every app, even when this tab is in the background. You can also pop it out any time with the ⧉ button."
+                : "This browser can't open always-on-top windows. It works in Chrome and Edge on a computer."}
+            </span>
+          </span>
+        </label>
       </section>
 
       <section className="panel">

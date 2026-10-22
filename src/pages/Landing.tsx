@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import PixelScene from "../components/PixelScene";
 import { SHEETS, sheetById } from "../data";
-import { AREA_COLOR, PixelMark, useToast } from "../components/ui";
-import { normalize, useStore } from "../store/store";
+import { AREA_COLOR, PixelMark } from "../components/ui";
 import { GoogleMark } from "../components/SyncStatus";
+import ThemeToggle from "../components/ThemeToggle";
+import { useEntry } from "../components/useEntry";
 import { firebaseConfigured } from "../sync/firebase";
-import { useSync } from "../sync/SyncProvider";
+import { url } from "../paths";
 
 const dsa = sheetById("dsa")!;
 const dsaProblems = dsa.items.filter((it) => it.diff).length;
@@ -74,14 +75,11 @@ function useReveal(root: React.RefObject<HTMLElement>) {
 }
 
 export default function Landing() {
-  const { state, dispatch } = useStore();
-  const toast = useToast();
+  const { returning, start, signInLabel, signInOrStart, restore, sync } = useEntry();
   const fileRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
   const [solid, setSolid] = useState(false);
-  const sync = useSync();
-  const returning = state.settings.onboarded || !!sync.user;
   useReveal(rootRef);
 
   // The header is pinned to the top: clear over the scene, solid once you scroll.
@@ -92,22 +90,10 @@ export default function Landing() {
     return () => window.removeEventListener("scroll", on);
   }, []);
 
-  const start = () => {
-    if (!returning) dispatch({ type: "settings", patch: { onboarded: true } });
-    window.location.hash = "#/dashboard";
-  };
-
-  const signInLabel = firebaseConfigured && !sync.user ? "Sign in" : returning ? "Open tracker" : "Start";
-  const signInOrStart = async () => {
-    if (firebaseConfigured && !sync.user) {
-      if (await sync.signIn()) start();
-    } else start();
-  };
-  // The logo always leads to the landing page; when you're already on it, it scrolls back to the top.
+  // The logo leads to this page, so here it scrolls back to the top.
   const toTop = (e: React.MouseEvent) => {
     e.preventDefault();
     setMenu(false);
-    if (window.location.hash !== "#/welcome") window.location.hash = "#/welcome";
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const goTo = (e: React.MouseEvent, id: string) => {
@@ -115,46 +101,36 @@ export default function Landing() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const restore = async (file: File) => {
-    try {
-      const data = normalize(JSON.parse(await file.text()));
-      dispatch({ type: "replace", state: { ...data, settings: { ...data.settings, onboarded: true } } });
-      toast("Backup restored");
-      window.location.hash = "#/dashboard";
-    } catch {
-      toast("That file isn't a Cupcake Coffee Icecream backup");
-    }
-  };
-
   return (
     <div className="lp" ref={rootRef}>
       <header className={"lp-nav" + (solid || menu ? " solid" : "")}>
         <nav className="lp-nav-side" aria-label="Tracks">
-          <a href="#/sheet/dsa">DSA</a>
-          <a href="#/sheet/os">CS subjects</a>
-          <a href="#/sheet/sd">System design</a>
+          <a href={url("sheet/dsa")}>DSA</a>
+          <a href={url("sheet/os")}>CS subjects</a>
+          <a href={url("sheet/sd")}>System design</a>
         </nav>
-        <a className="lp-logo" href="#/welcome" aria-label="Cupcake Coffee Icecream home" onClick={toTop}>
+        <a className="lp-logo" href={url("welcome")} aria-label="Cupcake Coffee Icecream home" onClick={toTop}>
           <span className="brand-mark" aria-hidden="true"><PixelMark /></span>
           CCI
         </a>
         <div className="lp-nav-side lp-nav-end">
           <button type="button" className="lp-nav-btn" onClick={signInOrStart}>{signInLabel}</button>
-          <a className="lp-icon" href="#/focus" aria-label="Focus timer" title="Focus timer"><TimerIcon /></a>
+          <ThemeToggle className="lp-icon" />
+          <a className="lp-icon" href={url("focus")} aria-label="Focus timer" title="Focus timer"><TimerIcon /></a>
           <button type="button" className="lp-icon" aria-label="Menu" aria-expanded={menu} aria-controls="lp-menu" onClick={() => setMenu((m) => !m)}>
             {menu ? <CloseIcon /> : <MenuIcon />}
           </button>
         </div>
         {menu && (
           <nav className="lp-menu" id="lp-menu" aria-label="Menu" onClick={() => setMenu(false)}>
-            <a href="#features" onClick={(e) => goTo(e, "features")}>Features</a>
-            <a href="#day" onClick={(e) => goTo(e, "day")}>How a day works</a>
-            <a href="#/dashboard">Dashboard</a>
-            <a href="#/focus">Focus timer</a>
-            <a href="#/revise">Revision</a>
-            <a href="#/contests">Contests</a>
-            <a href="#/journal">Journal</a>
-            <a href="#/settings">Settings</a>
+            <a href={url("welcome")} onClick={(e) => goTo(e, "features")}>Features</a>
+            <a href={url("welcome")} onClick={(e) => goTo(e, "day")}>How a day works</a>
+            <a href={url("dashboard")}>Dashboard</a>
+            <a href={url("focus")}>Focus timer</a>
+            <a href={url("revise")}>Revision</a>
+            <a href={url("contests")}>Contests</a>
+            <a href={url("journal")}>Journal</a>
+            <a href={url("settings")}>Settings</a>
           </nav>
         )}
       </header>
@@ -291,29 +267,29 @@ export default function Landing() {
         <div className="lp-foot-card">
           <div className="lp-foot-top">
             <div className="lp-foot-about">
-              <a className="lp-foot-logo" href="#/welcome" aria-label="Cupcake Coffee Icecream home" onClick={toTop}><span className="brand-mark" aria-hidden="true"><PixelMark /></span>CCI</a>
+              <a className="lp-foot-logo" href={url("welcome")} aria-label="Cupcake Coffee Icecream home" onClick={toTop}><span className="brand-mark" aria-hidden="true"><PixelMark /></span>CCI</a>
               <p>A daily tracker for software engineering interview prep. Skills, not platforms.</p>
-              <a href="https://github.com/ananya-in-tech/cupcakes-coffee-icecream" target="_blank" rel="noreferrer" aria-label="Source code on GitHub"><GithubIcon /></a>
+              <a href="https://github.com/ananya-in-tech/cupcake-coffee-icecream" target="_blank" rel="noreferrer" aria-label="Source code on GitHub"><GithubIcon /></a>
             </div>
             <nav className="lp-foot-cols" aria-label="Footer">
               <div>
                 <h3>Tracks</h3>
-                <a href="#/sheet/dsa">DSA</a>
-                <a href="#/sheet/os">CS subjects</a>
-                <a href="#/sheet/sd">System design</a>
+                <a href={url("sheet/dsa")}>DSA</a>
+                <a href={url("sheet/os")}>CS subjects</a>
+                <a href={url("sheet/sd")}>System design</a>
               </div>
               <div>
                 <h3>Tools</h3>
-                <a href="#/focus">Focus timer</a>
-                <a href="#/revise">Revision</a>
-                <a href="#/contests">Contests</a>
-                <a href="#/journal">Journal</a>
+                <a href={url("focus")}>Focus timer</a>
+                <a href={url("revise")}>Revision</a>
+                <a href={url("contests")}>Contests</a>
+                <a href={url("journal")}>Journal</a>
               </div>
               <div>
                 <h3>Account</h3>
                 <button type="button" onClick={signInOrStart}>{signInLabel}</button>
                 <button type="button" onClick={() => fileRef.current?.click()}>Restore a backup</button>
-                <a href="#/settings">Settings</a>
+                <a href={url("settings")}>Settings</a>
               </div>
             </nav>
           </div>

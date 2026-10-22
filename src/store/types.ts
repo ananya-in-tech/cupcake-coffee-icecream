@@ -94,6 +94,10 @@ export interface Settings {
   spotifyName: string;
   /** Open the music player whenever a focus session starts. */
   musicWithTimer: boolean;
+  /** Show the floating mini timer while a focus session runs. */
+  miniTimer: boolean;
+  /** Open the mini timer in its own always-on-top window when a session starts, where the browser allows it. */
+  miniTimerOnTop: boolean;
 }
 
 export interface State {

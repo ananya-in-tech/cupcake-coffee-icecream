@@ -6,6 +6,8 @@ import { fmtMinutes, sheetCategoryMinutes } from "../store/focus";
 import { sheetProgress } from "../store/stats";
 import { useStore, type Action } from "../store/store";
 import type { Confidence, ItemProgress, Status } from "../store/types";
+import { url } from "../paths";
+import { navigate } from "../router";
 
 type StatusFilter = "all" | "todo" | "learning" | "done" | "starred";
 const NEXT_STATUS: Record<Status, Status> = { todo: "learning", learning: "done", done: "todo" };
@@ -64,7 +66,7 @@ export default function SheetView({ sheet }: { sheet: Sheet }) {
             <span className="muted small">{solvedToday ? `${solvedToday} today` : `${Math.round((p.done / p.total) * 100)}%`}</span>
           </div>
           <Meter value={p.done} total={p.total} color={color} />
-          {sheetMinutes > 0 && <div className="small muted" style={{ marginTop: 6 }}>⏱ <span className="num">{fmtMinutes(sheetMinutes)}</span> focused on this sheet · <a href="#/focus">details</a></div>}
+          {sheetMinutes > 0 && <div className="small muted" style={{ marginTop: 6 }}>⏱ <span className="num">{fmtMinutes(sheetMinutes)}</span> focused on this sheet · <a href={url("focus")}>details</a></div>}
           {sheet.kind === "problems" && (
             <div className="row small muted" style={{ marginTop: 6, gap: 12 }}>
               {(["E", "M", "H"] as const).map((d) => (
@@ -189,7 +191,7 @@ function FocusButton({ sheet, category, minutes }: { sheet: Sheet; category: str
           e.preventDefault();
           e.stopPropagation();
           if (live) {
-            window.location.hash = "#/focus";
+            navigate("focus");
             return;
           }
           dispatch({ type: "startTimer", tag: { area: sheet.area, sheetId: sheet.id, category }, target: t?.target ?? 50 });
