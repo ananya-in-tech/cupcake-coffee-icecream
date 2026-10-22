@@ -1,5 +1,6 @@
 import { useNow } from "./ui";
 import { useSync, type SyncStatus } from "../sync/SyncProvider";
+import { url } from "../paths";
 
 const LABEL: Record<SyncStatus, string> = {
   unavailable: "Saved in this browser",
@@ -24,7 +25,7 @@ export function SyncLine() {
   const now = useNow(status === "synced", 30000);
   const color = status === "synced" ? "var(--good)" : status === "error" ? "var(--bad)" : "var(--muted)";
   return (
-    <a href="#/settings" className="sync-line" title={user ? `Signed in as ${user.email}` : undefined}>
+    <a href={url("settings")} className="sync-line" title={user ? `Signed in as ${user.email}` : undefined}>
       <span className="sw" style={{ background: color, borderRadius: "50%" }} />
       <span>
         {LABEL[status]}

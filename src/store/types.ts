@@ -1,4 +1,5 @@
 import type { Area } from "../data";
+import type { BackgroundPrefs } from "../background/prefs";
 
 /** 1 = needed help, 2 = solved but shaky, 3 = clean. Drives the revision schedule. */
 export type Confidence = 1 | 2 | 3;
@@ -94,6 +95,8 @@ export interface Settings {
   spotifyName: string;
   /** Open the music player whenever a focus session starts. */
   musicWithTimer: boolean;
+  /** Which time-of-day scene shows: follow the local clock, or a scene you chose. */
+  background: BackgroundPrefs;
 }
 
 export interface State {

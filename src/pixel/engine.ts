@@ -1,6 +1,6 @@
 /**
  * A small pixel-art toolkit: layers you paint pixel by pixel, value noise for texture, ordered dithering
- * between palette colours, outlines, and helpers for clouds, foliage, rock and particles.
+ * between palette colours, outlines, and helpers for clouds, foliage and rock.
  *
  * Scenes paint in "scene coordinates": x runs across the scene's design width (which can be wider than the
  * canvas on narrow screens, where the sides are cropped), y runs down the canvas.
@@ -239,27 +239,7 @@ export function shrubs(L: Layer, xa: number, xb: number, yAt: (x: number) => num
   }
 }
 
-/** A pine: stacked jagged tiers, lit from the left, with optional snow on each tier's upper edge. */
-export function pine(L: Layer, cx: number, base: number, h: number, pal: readonly string[], snow?: readonly string[], seed = 1) {
-  const top = base - h;
-  const maxW = h * 0.32;
-  L.paint(cx - maxW - 2, cx + maxW + 2, top, base, (x, y) => {
-    const t = (y - top) / h;
-    const tier = (t * 5) % 1;
-    const w = maxW * (0.12 + t * 0.88) * (0.55 + tier * 0.45) + (hash(Math.round(y), 7, seed) - 0.5) * 1.2;
-    const dx = x - cx;
-    if (Math.abs(dx) > w) return t > 0.97 && Math.abs(dx) < 1 ? pal[0] : null;
-    if (snow && tier < 0.3 && dx < w * 0.6 && hash(x, y, seed) > 0.25) return ramp(snow, 0.9 - tier * 2 - Math.max(dx, 0) / w, x, y);
-    return ramp(pal, 0.75 - (dx / w) * 0.45 - tier * 0.35, x, y);
-  });
-}
-
 /* ---------- animation helpers (canvas coordinates) ---------- */
-
-export function dot(ctx: CanvasRenderingContext2D, x: number, y: number, c: string, s = 1) {
-  ctx.fillStyle = c;
-  ctx.fillRect(Math.round(x), Math.round(y), s, s);
-}
 
 /** Draw a sprite given as rows of characters; `.` is transparent. */
 export function sprite(ctx: CanvasRenderingContext2D, rows: readonly string[], colors: Record<string, string>, x: number, y: number, k = 1, flip = false) {
@@ -272,63 +252,6 @@ export function sprite(ctx: CanvasRenderingContext2D, rows: readonly string[], c
       ctx.fillRect(Math.round(x) + i * k, Math.round(y) + j * k, k, k);
     }
   });
-}
-
-export type ParticleKind = "petal" | "snow" | "leaf" | "wind";
-
-interface Particle { x: number; y: number; vx: number; vy: number; p: number; c: string; s: number }
-
-/** Falling or drifting things: cherry petals, snow, autumn leaves, and streaks of wind. */
-export class Particles {
-  private ps: Particle[];
-  constructor(private kind: ParticleKind, private W: number, private H: number, count: number, private k: number, seed = 5) {
-    const r = seeded(seed);
-    const colors = {
-      petal: ["#ffc2dc", "#ffd8e8", "#ff9fc4"],
-      snow: ["#ffffff", "#f0eaff", "#dcd6ff"],
-      leaf: ["#f2903a", "#e2602a", "#ffc54a", "#c8402a"],
-      wind: ["#ffffff"],
-    }[kind];
-    this.ps = Array.from({ length: count }, () => {
-      const p: Particle = { x: r() * W, y: r() * H, vx: 0, vy: 0, p: r() * 100, c: colors[Math.floor(r() * colors.length)], s: r() < 0.3 ? 2 : 1 };
-      if (kind === "petal") { p.vx = -(0.25 + r() * 0.35); p.vy = 0.18 + r() * 0.25; }
-      if (kind === "snow") { p.vx = -0.08 + r() * 0.1; p.vy = 0.25 + r() * 0.35 * (p.s === 2 ? 1.4 : 1); }
-      if (kind === "leaf") { p.vx = -(0.2 + r() * 0.3); p.vy = 0.22 + r() * 0.25; }
-      if (kind === "wind") { p.vx = 1.6 + r() * 1.4; p.vy = 0; p.y = r() * H * 0.7; p.s = 6 + Math.floor(r() * 10); }
-      return p;
-    });
-  }
-  step(ctx: CanvasRenderingContext2D, f: number, scale: number) {
-    const { W, H, k } = this;
-    for (const p of this.ps) {
-      const sway = Math.sin((f + p.p) / 9);
-      p.x += (p.vx + (this.kind === "wind" ? 0 : sway * 0.18)) * scale;
-      p.y += p.vy * scale;
-      if (p.x < -20) p.x += W + 30;
-      if (p.x > W + 20) p.x -= W + 30;
-      if (p.y > H + 2) { p.y = -2; p.x = Math.random() * W; }
-      const x = Math.round(p.x), y = Math.round(p.y);
-      if (this.kind === "wind") {
-        // A thin streak that fades in and out as it crosses.
-        const life = ((f + p.p * 3) % 90) / 90;
-        if (life > 0.55) continue;
-        ctx.globalAlpha = Math.sin((life / 0.55) * Math.PI) * 0.55;
-        ctx.fillStyle = p.c;
-        ctx.fillRect(x, y, p.s * k, 1);
-        ctx.fillRect(x + 2 * k, y - 1, Math.max(1, p.s * k - 5), 1);
-        ctx.globalAlpha = 1;
-        continue;
-      }
-      ctx.fillStyle = p.c;
-      if (this.kind === "leaf") {
-        // A two-frame tumble.
-        const flip = ((f + p.p) >> 3) % 2;
-        ctx.fillRect(x, y, (flip ? 2 : 1) * k, (flip ? 1 : 2) * k);
-        continue;
-      }
-      ctx.fillRect(x, y, p.s * k, (this.kind === "petal" ? 1 : p.s) * k);
-    }
-  }
 }
 
 const BIRD_UP = ["x...x", ".x.x.", "..x.."];

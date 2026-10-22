@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from "react-dom";
 import { useStore } from "../store/store";
 import { loadIframeApi, toSpotifyUri, type EmbedController } from "../spotify/iframeApi";
+import { url } from "../paths";
 
 export const FOCUS_PLAYLISTS = [
   { name: "Deep Focus", url: "https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ" },
@@ -204,7 +205,7 @@ function MusicHost({
           <span className="music-eq" aria-hidden="true"><i /><i /><i /></span>
           <span className="music-title">{title}</span>
           <span className="spacer" />
-          <a className="icon-btn" href="#/focus" title="Open in Focus" aria-label="Open in Focus">♫</a>
+          <a className="icon-btn" href={url("focus")} title="Open in Focus" aria-label="Open in Focus">♫</a>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Pause and close the player" title="Pause and close">×</button>
         </div>
       )}

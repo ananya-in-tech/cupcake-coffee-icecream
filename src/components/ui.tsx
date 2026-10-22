@@ -40,7 +40,7 @@ export function Ring({ value, total, color, size = 56, label }: { value: number;
       </mask>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: "var(--sunken)" }} strokeWidth={sw} strokeDasharray={dash} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       {pct > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: color }} strokeWidth={sw} strokeDasharray={dash} mask={`url(#${id})`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
-      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" style={{ fill: "var(--ink)", font: `600 ${Math.min(size / 4.2, (size * 1.5) / Math.max(text.length, 4))}px var(--mono)` }}>
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" style={{ fill: "var(--ink)", font: `${Math.min(size / 3, (size * 1.8) / Math.max(text.length, 4))}px var(--term)` }}>
         {text}
       </text>
     </svg>
@@ -80,7 +80,7 @@ export function Heatmap({ level, title }: { level: (date: string) => number; tit
     <div className="heat-wrap" ref={(el) => { if (el && !el.dataset.scrolled) { el.scrollLeft = el.scrollWidth; el.dataset.scrolled = "1"; } }}>
       <div style={{ position: "relative", height: 16, width: 52 * 15 }}>
         {months.slice(months[0]?.col === 0 && months[1]?.col < 3 ? 1 : 0).map((m) => (
-          <span key={m.col} className="muted" style={{ position: "absolute", left: m.col * 15, fontSize: 11 }}>
+          <span key={m.col} className="muted" style={{ position: "absolute", left: m.col * 15, fontSize: 16 }}>
             {m.label}
           </span>
         ))}
@@ -177,20 +177,8 @@ export function LineChart({ points, label }: { points: { x: string; y: number }[
   );
 }
 
-/* ---------- routing ---------- */
-export function useRoute() {
-  const read = () => window.location.hash.replace(/^#\/?/, "") || "";
-  const [route, setRoute] = useState(read);
-  useEffect(() => {
-    const on = () => {
-      setRoute(read());
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
-  }, []);
-  return route;
-}
+/* ---------- routing: see src/router.ts ---------- */
+export { useRoute } from "../router";
 
 /** Re-renders the caller every `ms` while `active`, returning the current time. */
 export function useNow(active: boolean, ms = 1000) {

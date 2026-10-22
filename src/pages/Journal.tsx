@@ -6,6 +6,7 @@ import { fmtMinutes, tagLabel, trackedByDate } from "../store/focus";
 import { daySummaries, solvedByDate } from "../store/stats";
 import { useStore } from "../store/store";
 import type { Confidence, StudyArea } from "../store/types";
+import { url } from "../paths";
 
 const MINUTE_AREAS: { id: StudyArea; label: string }[] = [
   { id: "dsa", label: "DSA" },
@@ -146,7 +147,7 @@ export default function Journal() {
                 ))}
               </div>
             ) : (
-              <div className="small muted">No timer sessions this day. Use the <a href="#/focus">Focus timer</a> to track time by topic, or type untracked minutes below.</div>
+              <div className="small muted">No timer sessions this day. Use the <a href={url("focus")}>Focus timer</a> to track time by topic, or type untracked minutes below.</div>
             )}
             <div className="label">Untracked time (minutes)</div>
             <div className="form-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
