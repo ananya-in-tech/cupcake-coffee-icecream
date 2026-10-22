@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useNow, useToast } from "../components/ui";
+import BackgroundSettings from "../components/BackgroundSettings";
 import { GoogleMark, ago } from "../components/SyncStatus";
 import { useSync } from "../sync/SyncProvider";
 import { today } from "../store/dates";
@@ -109,6 +110,8 @@ export default function Settings() {
       </div>
 
       <AccountPanel />
+
+      <BackgroundSettings />
 
       <section className="panel">
         <h2>Goals</h2>

@@ -1,6 +1,8 @@
 // Optional "Connect Spotify": lists your own playlists with the Web API.
 // Uses the Authorization Code flow with PKCE, so no server or client secret is needed.
 // https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow
+import { siteRoot, url } from "../paths";
+
 
 const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined;
 export const spotifyAccountConfigured = Boolean(CLIENT_ID);
@@ -16,8 +18,8 @@ interface Token {
   expires: number;
 }
 
-/** Spotify only accepts https or loopback IPs (127.0.0.1), never "localhost". */
-const redirectUri = () => window.location.origin + window.location.pathname;
+/** Spotify only accepts https or loopback IPs (127.0.0.1), never "localhost". It sends people back to the site root. */
+const redirectUri = () => siteRoot();
 export const redirectAllowed = () => window.location.protocol === "https:" || /^(127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
 
 const b64url = (bytes: ArrayBuffer | Uint8Array) =>
@@ -94,7 +96,7 @@ export async function finishSpotifyRedirect(): Promise<string | null> {
   const verifier = sessionStorage.getItem(VERIFIER_KEY);
   sessionStorage.removeItem(STATE_KEY);
   sessionStorage.removeItem(VERIFIER_KEY);
-  window.history.replaceState(null, "", redirectUri() + "#/focus");
+  window.history.replaceState(null, "", url("focus"));
   if (err) return err === "access_denied" ? null : `Spotify said: ${err}`;
   if (!CLIENT_ID || !verifier || q.get("state") !== expected) return "Spotify sign-in expired. Try connecting again.";
   try {

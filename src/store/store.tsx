@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, type ReactNode } from "react";
+import { DEFAULT_PREFS, sanitizePrefs } from "../background/prefs";
 import { migrateItemId } from "../data";
 import { addDays, today, ymd } from "./dates";
 import type { Confidence, Contest, CustomProblem, DayLog, FocusSession, FocusTag, ItemProgress, Review, RunningTimer, Settings, State, Status } from "./types";
@@ -21,6 +22,7 @@ export const defaultState = (): State => ({
     spotifyUrl: "https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ",
     spotifyName: "Deep Focus",
     musicWithTimer: true,
+    background: { ...DEFAULT_PREFS },
   },
   progress: {},
   custom: [],
@@ -188,7 +190,7 @@ export function normalize(raw: unknown): State {
   const used = hasData({ progress, sessions, contests: Array.isArray(r.contests) ? r.contests : [], custom: Array.isArray(r.custom) ? r.custom : [], days: {} });
   return {
     version: 1,
-    settings: { ...base.settings, ...(r.settings ?? {}), onboarded: r.settings?.onboarded ?? used },
+    settings: { ...base.settings, ...(r.settings ?? {}), onboarded: r.settings?.onboarded ?? used, background: sanitizePrefs(r.settings?.background) },
     progress,
     custom: Array.isArray(r.custom) ? r.custom : [],
     contests: Array.isArray(r.contests) ? r.contests : [],
