@@ -21,6 +21,8 @@ export const defaultState = (): State => ({
     spotifyUrl: "https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ",
     spotifyName: "Deep Focus",
     musicWithTimer: true,
+    miniTimer: true,
+    miniTimerOnTop: false,
   },
   progress: {},
   custom: [],

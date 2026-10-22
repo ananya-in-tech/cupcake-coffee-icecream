@@ -21,8 +21,8 @@ export default function PixelScene({ scene: name, kind, className }: { scene: Sc
 
     let scene: Scene | null = null;
     let frame = 60;
-    let parallax = 0;
-    let target = 0;
+    // The scene animates on its own; it doesn't follow the mouse.
+    const parallax = 0;
     let visible = true;
     let raf = 0;
     let last = 0;
@@ -50,7 +50,6 @@ export default function PixelScene({ scene: name, kind, className }: { scene: Sc
       if (now - last < FRAME_MS) return;
       last = now;
       frame++;
-      parallax += (target - parallax) * 0.15;
       scene.draw(ctx, frame, parallax);
     };
 
@@ -58,8 +57,6 @@ export default function PixelScene({ scene: name, kind, className }: { scene: Sc
     ro.observe(canvas);
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(canvas);
-    const onMove = (e: PointerEvent) => (target = (e.clientX / window.innerWidth) * 2 - 1);
-    if (kind === "hero") window.addEventListener("pointermove", onMove);
     build();
     raf = requestAnimationFrame(loop);
 
@@ -68,7 +65,6 @@ export default function PixelScene({ scene: name, kind, className }: { scene: Sc
       window.clearTimeout(pending);
       ro.disconnect();
       io.disconnect();
-      window.removeEventListener("pointermove", onMove);
     };
   }, [name, kind]);
 

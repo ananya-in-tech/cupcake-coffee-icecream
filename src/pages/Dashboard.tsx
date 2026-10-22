@@ -4,6 +4,7 @@ import { addDays, diffDays, fmt, fmtLong, today, weekStart } from "../store/date
 import { fmtMinutes, tagLabel, totalsByCategory } from "../store/focus";
 import { daySummaries, reviewQueue, sheetProgress, solvedByDate, streaks, weekContests } from "../store/stats";
 import { useStore } from "../store/store";
+import { url } from "../paths";
 
 export default function Dashboard() {
   const { state } = useStore();
@@ -71,7 +72,7 @@ export default function Dashboard() {
 
       {totalSolved === 0 ? (
         <div className="banner ok">
-          Start with <a href="#/sheet/dsa">the DSA basics</a>. Tick a problem when you solve it and it counts toward today's goal of {goal}. Log contests on the <a href="#/contests">Contests</a> page.
+          Start with <a href={url("sheet/dsa")}>the DSA basics</a>. Tick a problem when you solve it and it counts toward today's goal of {goal}. Log contests on the <a href={url("contests")}>Contests</a> page.
         </div>
       ) : s.goalDays.has(t) ? (
         <div className="banner ok">Daily goal done: {todaySolved.length} problems today. Anything more is a bonus; clearing due revisions is the best use of extra time.</div>
@@ -88,7 +89,7 @@ export default function Dashboard() {
         <div className={"stat" + (contestsThisWeek.length >= settings.weeklyContests ? " hit" : "")}>
           <span className="label">Contests this week</span>
           <span className="v">{contestsThisWeek.length}<small> / {settings.weeklyContests}</small></span>
-          <span className="s">{contestsThisWeek.length >= settings.weeklyContests ? "Weekly contest done" : <a href="#/contests">Log a contest</a>}</span>
+          <span className="s">{contestsThisWeek.length >= settings.weeklyContests ? "Weekly contest done" : <a href={url("contests")}>Log a contest</a>}</span>
         </div>
         <div className="stat">
           <span className="label">Goal streak</span>
@@ -98,7 +99,7 @@ export default function Dashboard() {
         <div className={"stat"}>
           <span className="label">Revisions due</span>
           <span className="v" style={due.length ? { color: "var(--bad)" } : undefined}>{due.length}</span>
-          <span className="s">{due.length ? <a href="#/revise">Revise now</a> : "All caught up"}</span>
+          <span className="s">{due.length ? <a href={url("revise")}>Revise now</a> : "All caught up"}</span>
         </div>
       </section>
 
@@ -130,10 +131,10 @@ export default function Dashboard() {
           <section className="panel">
             <div className="panel-head">
               <h2>Solved today</h2>
-              <a className="btn sm" href="#/journal">Open journal</a>
+              <a className="btn sm" href={url("journal")}>Open journal</a>
             </div>
             {todaySolved.length === 0 ? (
-              <div className="empty">Nothing yet. {dsaP.next ? <>Next up in DSA: <a href="#/sheet/dsa">{dsaP.next.title}</a></> : null}</div>
+              <div className="empty">Nothing yet. {dsaP.next ? <>Next up in DSA: <a href={url("sheet/dsa")}>{dsaP.next.title}</a></> : null}</div>
             ) : (
               <div className="list">
                 {todaySolved.map((e) => (
@@ -154,7 +155,7 @@ export default function Dashboard() {
           <section className="panel">
             <div className="panel-head">
               <h2>Focus time</h2>
-              <a className="btn sm" href="#/focus">{state.timer ? "● Timer running" : "⏱ Start focus"}</a>
+              <a className="btn sm" href={url("focus")}>{state.timer ? "● Timer running" : "⏱ Start focus"}</a>
             </div>
             <div className="row" style={{ gap: 28 }}>
               <div><div className="label">Today</div><div className="num" style={{ fontSize: 22, fontWeight: 600 }}>{fmtMinutes(summaries.get(t)?.minutes ?? 0)}</div></div>
@@ -209,7 +210,7 @@ export default function Dashboard() {
             const p = sheetProgress(sheet, state);
             const color = AREA_COLOR[sheet.area];
             return (
-              <a key={sheet.id} className="panel sheet-card" href={`#/sheet/${sheet.id}`} style={{ "--c": color } as React.CSSProperties}>
+              <a key={sheet.id} className="panel sheet-card" href={url(`sheet/${sheet.id}`)} style={{ "--c": color } as React.CSSProperties}>
                 <div className="top">
                   <Ring value={p.done} total={p.total} color={color} />
                   <div style={{ minWidth: 0 }}>
