@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in the tracker doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security problems:** please don't file them here. Follow [SECURITY.md](https://github.com/ananya-in-tech/cupcake-coffee-icecream/blob/main/SECURITY.md) instead.
+        Never paste your backup file, tokens or account details.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to /focus
+        2. Start a session
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Dashboard
+        - Topic lists (DSA, CS subjects, system design)
+        - Focus timer / mini timer
+        - Focus music (Spotify)
+        - Revision
+        - Contests
+        - Journal
+        - Settings / backups
+        - Google sign-in and sync
+        - Landing page
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 130 on Windows 11, Safari on iPhone…
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options: [Light, Dark, System]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or console errors
