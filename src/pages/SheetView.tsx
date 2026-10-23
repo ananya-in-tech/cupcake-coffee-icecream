@@ -4,6 +4,7 @@ import { AREA_COLOR, DiffPill, Meter, useToast } from "../components/ui";
 import { fmt, today } from "../store/dates";
 import { fmtMinutes, sheetCategoryMinutes } from "../store/focus";
 import { sheetProgress } from "../store/stats";
+import { safeLink } from "../store/links";
 import { useStore, type Action } from "../store/store";
 import type { Confidence, ItemProgress, Status } from "../store/types";
 import { url } from "../paths";
@@ -256,7 +257,7 @@ const Row = memo(function Row({ sheet, item, p, dispatch }: { sheet: Sheet; item
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const link = String(f.get("link") || "").trim();
-              dispatch({ type: "patchItem", id: item.id, patch: { note: String(f.get("note") || "").trim() || undefined, link: /^https?:\/\//i.test(link) ? link : undefined } });
+              dispatch({ type: "patchItem", id: item.id, patch: { note: String(f.get("note") || "").trim() || undefined, link: safeLink(link) } });
               setEditing(false);
             }}
           >

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useReducer, type ReactNode } from "react";
 import { migrateItemId } from "../data";
 import { addDays, today, ymd } from "./dates";
+import { safeLink } from "./links";
 import type { Confidence, Contest, CustomProblem, DayLog, FocusSession, FocusTag, ItemProgress, Review, RunningTimer, Settings, State, Status } from "./types";
 
 const STORAGE_KEY = "prep-ledger:v1";
@@ -178,7 +179,7 @@ export function normalize(raw: unknown): State {
   // Carry progress over to renamed items and drop items that no longer exist.
   Object.entries(r.progress ?? {}).forEach(([id, p]) => {
     const to = migrateItemId(id);
-    if (to && p && typeof p === "object" && !progress[to]) progress[to] = p;
+    if (to && p && typeof p === "object" && !progress[to]) progress[to] = withSafeLink(p);
   });
   // DSA used to be two sheets; time logged against either now belongs to the merged one.
   const sessions = (Array.isArray(r.sessions) ? r.sessions : []).map((s) =>
@@ -186,18 +187,28 @@ export function normalize(raw: unknown): State {
   );
   const timer = r.timer && typeof r.timer === "object" && typeof r.timer.startedAt === "number" ? r.timer : null;
   if (timer && (timer.sheetId === "a2z" || timer.sheetId === "gfg-dsa")) Object.assign(timer, { sheetId: "dsa", category: undefined });
+  // A backup or synced copy can come from anywhere, so links are checked again here, not only when typed.
+  const custom = (Array.isArray(r.custom) ? r.custom : []).filter((c) => c && typeof c === "object").map(withSafeLink);
   // Anyone who already has data has used the app, so skip the landing page for them.
-  const used = hasData({ progress, sessions, contests: Array.isArray(r.contests) ? r.contests : [], custom: Array.isArray(r.custom) ? r.custom : [], days: {} });
+  const used = hasData({ progress, sessions, contests: Array.isArray(r.contests) ? r.contests : [], custom, days: {} });
   return {
     version: 1,
     settings: { ...base.settings, ...(r.settings ?? {}), onboarded: r.settings?.onboarded ?? used },
     progress,
-    custom: Array.isArray(r.custom) ? r.custom : [],
+    custom,
     contests: Array.isArray(r.contests) ? r.contests : [],
     days: r.days && typeof r.days === "object" ? r.days : {},
     sessions,
     timer,
   };
+}
+
+/** Keeps a stored link only if it's a web address; drops it otherwise. */
+function withSafeLink<T extends { link?: string }>(x: T): T {
+  const link = safeLink(x.link);
+  if (link === x.link) return x;
+  const { link: _dropped, ...rest } = x;
+  return (link ? { ...rest, link } : rest) as T;
 }
 
 function load(): State {

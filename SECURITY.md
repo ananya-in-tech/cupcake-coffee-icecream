@@ -147,8 +147,8 @@ sequenceDiagram
 | 2 | Abuse of the visible Firebase config | It's an identifier, not a credential. The rules and authorized domains apply. | ✅ |
 | 3 | Forged or replayed Spotify sign-in | PKCE S256 + random `state`, verifier used once, read-only scopes | ✅ |
 | 4 | Secrets leaking through the build | No secrets exist; only public `VITE_*` values; `.env.local` ignored | ✅ |
-| 5 | Script injection (XSS) | React escapes all text, and nothing uses `innerHTML`. Links you type must start with `http://` or `https://`. | ⚠️ No Content-Security-Policy yet. An XSS would expose `localStorage`, including the Spotify token. |
-| 6 | A crafted backup file (or a tampered cloud copy) with a `javascript:` link | Links are checked when typed, but **`normalize()` does not re-check them on restore or sync** | ❌ Known gap: only restore backups you made yourself |
+| 5 | Script injection (XSS) | React escapes all text, and nothing uses `innerHTML`. Saved links must be `http://` or `https://` addresses (`safeLink()`). | ⚠️ No Content-Security-Policy yet. An XSS would expose `localStorage`, including the Spotify token. |
+| 6 | A crafted backup file (or a tampered cloud copy) with a `javascript:`, `data:` or other non-web link | `safeLink()` checks links when you type them, and `normalize()` checks them again on every load, restore, sync and cross-tab update, dropping anything that isn't `http(s)://`. Covered by `tests/links.test.ts`. | ✅ |
 | 7 | Shared or lost computer | Sign out, Disconnect Spotify, Erase all data | ⚠️ Data and tokens are unencrypted in the browser profile |
 | 8 | A sync conflict overwrites a change | A merge on first sign-in, then last write wins | ⚠️ Keep backups |
 | 9 | A compromised dependency | Pinned versions, lockfile, small dependency tree | ⚠️ No automated audit yet |
@@ -156,14 +156,13 @@ sequenceDiagram
 
 ### Hardening ideas
 
-- Re-check every `link` in `normalize()` with the same `^https?://` test used when typing it (fixes #6).
 - Add a `<meta http-equiv="Content-Security-Policy">` allowing only `self`, Google Fonts, Firebase, `*.googleapis.com`, `accounts.spotify.com`, `api.spotify.com` and `open.spotify.com` (#5).
 - Enable Dependabot alerts and run `npm audit` in CI (#9).
 - Self-host the two fonts (#10).
 
 ## Safe use checklist
 
-- [ ] Restore only backups you made yourself.
+- [ ] Restore only backups you made yourself: unsafe links are removed, but a backup still replaces all your data.
 - [ ] Keep backup files private: they hold your notes and links in plain text.
 - [ ] On a shared computer, sign out, disconnect Spotify and erase the data when you're done.
 - [ ] Publish [`firestore.rules`](firestore.rules) in your Firebase project before signing in.

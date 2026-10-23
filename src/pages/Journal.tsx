@@ -4,6 +4,7 @@ import { AREA_COLOR, DiffPill, useToast } from "../components/ui";
 import { addDays, fmt, fmtLong, today } from "../store/dates";
 import { fmtMinutes, tagLabel, trackedByDate } from "../store/focus";
 import { daySummaries, solvedByDate } from "../store/stats";
+import { safeLink } from "../store/links";
 import { useStore } from "../store/store";
 import type { Confidence, StudyArea } from "../store/types";
 import { url } from "../paths";
@@ -103,7 +104,7 @@ export default function Journal() {
                   problem: {
                     date,
                     name,
-                    link: /^https?:\/\//i.test(link) ? link : undefined,
+                    link: safeLink(link),
                     platform: String(f.get("platform")),
                     topic: String(f.get("topic")),
                     diff: f.get("diff") as "E" | "M" | "H",
