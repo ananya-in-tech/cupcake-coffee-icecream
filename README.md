@@ -94,6 +94,14 @@ To add or change a list, edit its outline in `src/data/sheets/`:
 - Lines starting with `##` are sub-topics.
 - Every other line is an item: `Title | E/M/H | sources | link`. Sources is `s` (takeUforward), `g` (GeeksforGeeks) or `sg` (both). Leave out the difficulty for a concept.
 
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the app is built (system context, components, routing, data and sync, focus timer, deploy)
+- [SECURITY.md](SECURITY.md): the security model, what's stored where, known gaps, and how to report a vulnerability
+- [CONTRIBUTING.md](CONTRIBUTING.md): setup, checks before a pull request, code style
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- [`docs/diagrams/`](docs/diagrams): detailed draw.io diagrams (`architecture.drawio`, `security.drawio`). Open them at [app.diagrams.net](https://app.diagrams.net) or with the VS Code *Draw.io Integration* extension.
+
 ## Sources
 
 - [takeUforward A2Z DSA sheet](https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet?page=sheet)
