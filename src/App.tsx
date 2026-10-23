@@ -8,6 +8,7 @@ import ThemeToggle from "./components/ThemeToggle";
 import { navigate } from "./router";
 import { url } from "./paths";
 import { resolveRoute } from "./routing";
+import { applyPageMeta, pageMeta } from "./seo";
 import type { SceneName } from "./pixel/scenes";
 import { today } from "./store/dates";
 import { fmtClock, tagLabel } from "./store/focus";
@@ -63,13 +64,12 @@ function Shell() {
     if (page !== route) navigate(page, { replace: true });
   }, [page, route]);
 
+  // Title, description, canonical address and whether search engines should list this page.
   useEffect(() => {
-    setBaseTitle(
-      page === "welcome"
-        ? "Cupcake Coffee Icecream · Interview prep tracker"
-        : (sheet ? sheet.short : { revise: "Revision", contests: "Contests", journal: "Journal", settings: "Settings", focus: "Focus" }[head] ?? "Dashboard") + " · Cupcake Coffee Icecream"
-    );
-  }, [head, sheet, page]);
+    const meta = pageMeta(page, sheet);
+    setBaseTitle(meta.title);
+    applyPageMeta(meta, window.location.origin + url(page));
+  }, [sheet, page]);
 
   if (page === "welcome") return <Landing />;
 

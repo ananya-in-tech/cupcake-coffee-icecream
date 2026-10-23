@@ -5,7 +5,7 @@
  */
 export function build404Html(keep: number): string {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8" /><title>Cupcake Coffee Icecream</title>
+<html lang="en"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>Cupcake Coffee Icecream</title>
 <script>
   var keep = ${keep}, l = window.location;
   l.replace(

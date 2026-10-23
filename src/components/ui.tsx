@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { addDays, fmt, today, weekStart } from "../store/dates";
+import logoUrl from "../brand/logo-128.png";
 
 export const AREA_COLOR: Record<string, string> = {
   dsa: "var(--t-dsa)",
@@ -47,17 +48,9 @@ export function Ring({ value, total, color, size = 56, label }: { value: number;
   );
 }
 
-/** The logo: a sunset-lit pixel mountain on an 8 × 8 grid. */
-const MARK = ["........", "...w....", "..oos...", "..ooss..", ".ooosss.", ".oovsss.", "oovvssss", "vvvvvvvv"];
-const MARK_COLORS: Record<string, string> = { w: "#fff4ee", o: "#ff9f6e", s: "#4b4aa8", v: "#28349a" };
+/** The app icon: the summit in its navy pixel frame. Generated from favicon-icon/CCI-favicon.png by `npm run brand`. */
 export function PixelMark() {
-  return (
-    <svg className="pixel-mark" viewBox="0 0 8 8" aria-hidden="true">
-      <rect width="8" height="8" fill="#ec9ad6" />
-      <rect y="0" width="8" height="4" fill="#6f77e2" />
-      {MARK.flatMap((row, y) => [...row].map((ch, x) => (ch === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={MARK_COLORS[ch]} />)))}
-    </svg>
-  );
+  return <img className="pixel-mark" src={logoUrl} alt="" width={128} height={128} draggable={false} />;
 }
 
 /** 52-week grid. `level` maps a date to 0–4. */

@@ -111,8 +111,8 @@ svg.chart, .pixel-mark { shape-rendering: crispEdges; }
 .shell { display: grid; grid-template-columns: 244px minmax(0, 1fr); min-height: 100vh; }
 .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--surface); box-shadow: var(--px) 0 0 0 var(--edge); padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; z-index: 6; scrollbar-width: thin; }
 .brand { display: flex; gap: 10px; align-items: center; padding: 0 6px; font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1.15; }
-.brand-mark { width: 30px; height: 30px; display: grid; place-items: center; flex: none; box-shadow: var(--edge-shadow); }
-.brand-mark svg { display: block; width: 100%; height: 100%; }
+.brand-mark { width: 30px; height: 30px; display: grid; place-items: center; flex: none; }
+.brand-mark img { display: block; width: 100%; height: 100%; }
 .nav-group { display: flex; flex-direction: column; gap: 3px; }
 .nav-group .label { padding: 0 10px 4px; }
 .nav a { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 10px; color: var(--ink); text-decoration: none; font-size: 15px; transition: background 0.12s steps(2), padding 0.12s steps(2); }
@@ -487,7 +487,7 @@ main.with-dock { padding-bottom: 230px; }
 .app-foot-social a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--ink); background: var(--sunken); border: var(--px) solid var(--frame); text-decoration: none; transition: background 0.1s steps(2), color 0.1s steps(2); }
 .app-foot-social a:hover { background: var(--accent); color: var(--accent-ink); }
 .app-foot-social .pixel-logo { width: 20px; height: 20px; display: block; }
-.app-foot-social .pixel-logo svg { display: block; width: 100%; height: 100%; }
+.app-foot-social .pixel-logo img { display: block; width: 100%; height: 100%; }
 .app-foot-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; margin: 0; align-content: start; }
 .app-foot-facts dt, .app-foot-cols h3 { font-family: var(--display); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 0 0 6px; }
 .app-foot-facts dd { margin: 0; font-size: 15.5px; overflow-wrap: anywhere; }
