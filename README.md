@@ -94,6 +94,13 @@ To add or change a list, edit its outline in `src/data/sheets/`:
 - Lines starting with `##` are sub-topics.
 - Every other line is an item: `Title | E/M/H | sources | link`. Sources is `s` (takeUforward), `g` (GeeksforGeeks) or `sg` (both). Leave out the difficulty for a concept.
 
+## Icon and SEO
+
+- The master icon is [`favicon-icon/CCI-favicon.png`](favicon-icon/CCI-favicon.png). `npm run brand` crops it and scales it into every favicon (`.ico`, 16, 32 and 96 px), the Apple touch icon, the 192/512 and maskable app icons, the in-app logo (`src/brand/logo-128.png`) and the 1200 × 630 link-preview image (`public/og-image.png`). To change the icon, replace that file (8-bit RGBA PNG) and run the command again.
+- Each page sets its own title, description, canonical address and robots rule (`src/seo.ts`). The landing page and the topic lists are indexable; personal pages (dashboard, journal, settings…) are `noindex`.
+- The build writes `sitemap.xml` and `robots.txt`, and fills absolute URLs in `index.html` from `SITE_URL`, which the deploy workflow sets to `https://<owner>.github.io/<repo>/`.
+- Search engines only read `robots.txt` at a domain's root, so on a project site, submit `…/sitemap.xml` in [Google Search Console](https://search.google.com/search-console) instead.
+
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the app is built (system context, components, routing, data and sync, focus timer, deploy)
