@@ -1,6 +1,6 @@
 /** Pure routing rules, with no browser or build-tool dependencies, so they can be tested directly. */
 
-export const PAGES = ["welcome", "dashboard", "focus", "revise", "contests", "journal", "settings"] as const;
+export const PAGES = ["welcome", "dashboard", "focus", "revise", "contests", "journal", "settings", "developer"] as const;
 
 export const normalizeBase = (base: string) => (base.endsWith("/") ? base : base + "/");
 

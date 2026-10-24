@@ -9,6 +9,7 @@ import { reviewQueue, solvedByDate, streaks } from "../store/stats";
 import { useStore } from "../store/store";
 import { firebaseConfigured } from "../sync/firebase";
 import { FOCUS_PLAYLISTS } from "./Music";
+import { HelloPill } from "./Hello";
 
 const DEV = "https://github.com/ananya-in-tech";
 
@@ -31,6 +32,7 @@ export default function AppFooter() {
       <div className="app-foot-top">
         <div className="app-foot-hero">
           <h2>Show up today. We'll keep count.</h2>
+          <HelloPill />
           <div className="app-foot-social">
             <a href={DEV} target="_blank" rel="noreferrer" aria-label="Meet the Developer" title="Meet the Developer"><GithubIcon /></a>
             <a href={FOCUS_PLAYLISTS[0].url} target="_blank" rel="noreferrer" aria-label="Deep Focus playlist on Spotify" title="Deep Focus on Spotify"><SpotifyIcon /></a>

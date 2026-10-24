@@ -52,6 +52,10 @@ Without this, the player still works with the preset playlists and any link you 
 
 Spotify's current rules for developer apps: the app owner needs Spotify Premium, at most 5 accounts can use the app, and each one must be added under the app's **User Management**. Liked Songs can't be embedded, so add those songs to a playlist to play them here.
 
+## Say hello
+
+Every footer (the landing page and the tracker pages) has a small **Send a hello** box. The **Meet the developer** page (`/developer`, in every menu and behind the person icon in the landing header) and **Settings → Contact** have a fuller form with a topic (hello, feedback, bug report, topic suggestion). The site has no server, so these open the visitor's own email app with the message ready to send to ananya.in.tech.19@gmail.com. Nothing is sent until they press send there, and no progress data is ever attached.
+
 ## Your data
 
 Progress always lives in `localStorage` under `prep-ledger:v1`, so the app works offline. Use **Settings → Download backup** for a copy you keep yourself.

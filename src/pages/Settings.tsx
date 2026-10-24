@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useNow, useToast } from "../components/ui";
 import { canFloatOnTop } from "../components/MiniTimer";
+import { ContactForm } from "../components/Hello";
 import { url } from "../paths";
 import { GoogleMark, ago } from "../components/SyncStatus";
 import { useSync } from "../sync/SyncProvider";
@@ -194,6 +195,13 @@ export default function Settings() {
             <button className="btn" type="button" onClick={() => fileRef.current?.click()}>Restore from backup…</button>
             <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importData(f); e.target.value = ""; }} />
           </div>
+        </section>
+      </SettingsGroup>
+
+      <SettingsGroup title="Contact" note="Questions, ideas, bugs, or just a hello: they go straight to the developer.">
+        <section className="panel">
+          <h2>Contact the developer</h2>
+          <ContactForm />
         </section>
       </SettingsGroup>
 

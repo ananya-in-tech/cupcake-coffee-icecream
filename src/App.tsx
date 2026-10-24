@@ -1,10 +1,11 @@
 import { useEffect } from "react";
-import { SHEETS, sheetById } from "./data";
+import { sheetById } from "./data";
 import { AREA_COLOR, PixelMark, ToastProvider, setBaseTitle, setTitlePrefix, useNow, useRoute } from "./components/ui";
 import PixelScene from "./components/PixelScene";
 import AppFooter from "./components/AppFooter";
 import MiniTimer from "./components/MiniTimer";
 import ThemeToggle from "./components/ThemeToggle";
+import SiteNav from "./components/SiteNav";
 import { navigate } from "./router";
 import { url } from "./paths";
 import { resolveRoute } from "./routing";
@@ -22,6 +23,7 @@ import Contests from "./pages/Contests";
 import Journal from "./pages/Journal";
 import Settings from "./pages/Settings";
 import Landing from "./pages/Landing";
+import Developer from "./pages/Developer";
 import { SyncProvider } from "./sync/SyncProvider";
 import { SyncLine } from "./components/SyncStatus";
 import { MusicProvider, useMusic } from "./components/Music";
@@ -72,6 +74,7 @@ function Shell() {
   }, [sheet, page]);
 
   if (page === "welcome") return <Landing />;
+  if (page === "developer") return <Developer />;
 
   let content;
   if (sheet) content = <SheetView key={sheet.id} sheet={sheet} />;
@@ -128,6 +131,7 @@ function Shell() {
         ))}
         <nav className="nav nav-group" aria-label="Settings">
           <a href={url("settings")} aria-current={cur("settings")}>Settings</a>
+          <a href={url("developer")}>Meet the developer</a>
         </nav>
         <div className="side-foot">
           <SyncLine />
@@ -135,17 +139,8 @@ function Shell() {
         </div>
       </aside>
 
-      <nav className="topbar" aria-label="Main">
-        <RunningPill compact />
-        {links.map((l) => (
-          <a key={l.href} href={url(l.href)} aria-current={cur(l.href)}>{l.label}{l.badge ? ` (${l.badge})` : ""}</a>
-        ))}
-        {SHEETS.map((s) => (
-          <a key={s.id} href={url(`sheet/${s.id}`)} aria-current={cur(`sheet/${s.id}`)}>{s.short}</a>
-        ))}
-        <a href={url("settings")} aria-current={cur("settings")}>Settings</a>
-        <ThemeToggle />
-      </nav>
+      {/* Narrow screens: the sidebar gives way to the same pixel header as the landing page. */}
+      <SiteNav variant="app" current={page} due={due} timer={state.timer ? <RunningPill compact /> : undefined} />
 
       <main className={music.docked ? "with-dock" : undefined}>
         <div className="scene-strip" key={scene} aria-hidden="true"><PixelScene scene={scene} kind="strip" /></div>

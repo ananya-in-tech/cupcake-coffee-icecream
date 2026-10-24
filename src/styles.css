@@ -137,14 +137,9 @@ main { position: relative; min-width: 0; padding-block: 28px 64px; padding-left:
 .page-head a { color: #fff4ee; }
 .page-head .btn, .page-head select, .page-head input { text-shadow: none; }
 
-/* Mobile nav */
-.topbar { display: none; }
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .side { display: none; }
-  .topbar { display: flex; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 7; background: var(--surface); box-shadow: 0 var(--px) 0 0 var(--edge); overflow-x: auto; gap: 6px; padding-block: 9px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); scrollbar-width: none; }
-  .topbar a { white-space: nowrap; padding: 5px 11px; text-decoration: none; color: var(--ink); font-size: 14px; }
-  .topbar a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); box-shadow: inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 var(--accent-shade); }
   .page-head { min-height: 130px; }
 }
 
@@ -335,6 +330,28 @@ td.num, th.num { text-align: right; }
 .lp-menu a:hover { background: var(--accent); color: var(--accent-ink); }
 @media (max-width: 760px) { .lp-nav-side:first-child { display: none; } .lp-nav { grid-template-columns: auto 1fr; padding: 0 4px; } .lp-nav-end { gap: 4px; } }
 @media (max-width: 380px) { .lp-logo { letter-spacing: 0.15em; } .lp-nav-end .lp-nav-btn { margin-right: 2px; font-size: 14px; } }
+/* The full menu: sections of the landing page, every tracker page, every topic list, then Settings. */
+.lp-menu { max-height: calc(100dvh - 130px); overflow-y: auto; scrollbar-width: thin; min-width: 230px; }
+.lp-menu a { display: flex; align-items: center; gap: 10px; }
+.lp-menu a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.lp-menu .dot { width: 8px; height: 8px; flex: none; background: var(--c, var(--muted)); box-shadow: 0 0 0 var(--px) var(--edge); }
+.lp-menu .badge { margin-left: auto; background: var(--bad); color: #2a0b14; font-size: 12px; font-weight: 600; padding: 0 6px; }
+.lp-menu-label { padding: 10px 12px 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.lp-menu-label:first-child { padding-top: 4px; }
+.lp-menu hr { width: 100%; margin: 8px 0; border: 0; border-top: var(--px) dashed var(--line); }
+
+/* In the tracker, the pixel header replaces the sidebar on narrow screens and stays at the top while you scroll. */
+.app-nav { display: none; }
+@media (max-width: 860px) {
+  .app-nav { display: grid; position: sticky; top: calc(10px + env(safe-area-inset-top, 0px)); left: auto; right: auto; margin: 10px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); grid-template-columns: auto 1fr; padding: 0 4px; }
+  .app-nav .lp-nav-end { gap: 4px; }
+  .app-nav .run-pill { flex: none; padding: 5px 10px; margin-right: 4px; }
+  /* Float over the page's scene like on the landing page: pull the page up under the header and make room for it. */
+  .app-nav { margin-bottom: calc(-1 * var(--nav-room)); }
+  .shell { --nav-room: 74px; }
+  .shell > main { padding-top: calc(28px + var(--nav-room)); }
+  .shell > main > .scene-strip { height: calc(300px + var(--nav-room)); }
+}
 
 .lp-hero { position: relative; height: max(640px, 100svh); min-height: 560px; overflow: hidden; color: #fff4ee; background: #5d6fd8; }
 .lp-hero .pixel-scene { position: absolute; inset: 0; }
@@ -437,6 +454,38 @@ td.num, th.num { text-align: right; }
 .lp-band-copy p { margin: 0; font-size: 16.5px; }
 .lp-band .lp-kicker, .lp-cta .lp-kicker { color: #ffe0c8; }
 
+/* ---------- Meet the developer ---------- */
+.dev em { font-style: normal; color: var(--accent); }
+/* A scene banner like the landing hero, shorter, with the title along the bottom. */
+.dev-hero { position: relative; overflow: hidden; height: clamp(380px, 52vw, 520px); color: #fff4ee; background: #5d6fd8; }
+.dev-hero .pixel-scene { position: absolute; inset: 0; }
+.dev-hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 60%; background: linear-gradient(transparent, rgba(10, 13, 46, 0.55)); pointer-events: none; }
+.dev-hero-copy { position: absolute; z-index: 1; left: 50%; bottom: clamp(28px, 5vw, 52px); transform: translateX(-50%); width: min(1120px, calc(100% - 2 * var(--pad))); display: flex; flex-direction: column; gap: 12px; text-shadow: var(--ink-outline); }
+.dev-hero-copy h1 { font-size: clamp(24px, 4.4vw, 44px); line-height: 1.35; text-shadow: var(--ink-outline-bold); }
+.dev-hero-copy h1 em { color: #ffcf9e; }
+.dev-hero-copy p { margin: 0; max-width: 58ch; font-size: 16.5px; }
+.dev-hero .lp-kicker { color: #ffe0c8; }
+/* Copy on the left, the form on the right, like a contact page. */
+.dev-touch { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 32px 56px; align-items: start; }
+.dev-touch-copy { display: flex; flex-direction: column; gap: 16px; }
+.dev-touch-copy p { margin: 0; max-width: 46ch; }
+.dev-proof { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.dev-proof .brand-mark { width: 40px; height: 40px; }
+.dev-proof div { display: flex; flex-direction: column; gap: 2px; }
+.dev-form { background: var(--surface) radial-gradient(var(--grain) 1px, transparent 1.5px) 0 0 / 4px 4px; box-shadow: var(--box-shadow); padding: 22px; }
+@media (max-width: 860px) { .dev-touch { grid-template-columns: minmax(0, 1fr); } }
+.dev-help { align-items: center; text-align: center; }
+.dev-help > p { margin: -12px 0 8px; }
+.dev-help .lp-grid { width: 100%; text-align: left; }
+.dev-card { display: flex; flex-direction: column; gap: 8px; padding: 22px; color: var(--ink); text-decoration: none; background: var(--surface) radial-gradient(var(--grain) 1px, transparent 1.5px) 0 0 / 4px 4px; box-shadow: var(--box-shadow); transition: transform 0.12s steps(2); }
+.dev-card:hover { transform: translate(-3px, -3px); }
+.dev-card-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; color: var(--accent-ink); background: var(--accent); box-shadow: var(--edge-shadow), inset -3px -3px 0 0 var(--accent-shade); }
+.dev-card h3 { font-size: 18px; }
+.dev-card p { margin: 0; color: var(--muted); font-size: 15px; flex: 1; }
+.dev-card b { margin-top: 10px; font-weight: 600; overflow-wrap: anywhere; color: var(--accent); }
+/* The person icon in the landing header; the menu has the same link on small screens. */
+@media (max-width: 480px) { .lp-dev { display: none; } }
+
 /* Sync */
 .side-foot { display: flex; flex-direction: column; gap: 6px; }
 .side-foot a { color: var(--muted); text-decoration: none; }
@@ -477,7 +526,6 @@ main.with-dock { padding-bottom: 230px; }
 .brand-row .brand { padding-right: 0; min-width: 0; }
 .theme-toggle { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--ink); }
 .theme-toggle:hover { background: var(--surface-2); }
-.topbar .theme-toggle { margin-left: auto; }
 
 /* ---------- Tracker footer (every page but Settings) ---------- */
 .app-foot { position: relative; z-index: 1; max-width: 1120px; margin: 72px auto 0; padding: clamp(24px, 4vw, 44px); background: var(--surface) radial-gradient(var(--grain) 1px, transparent 1.5px) 0 0 / 4px 4px; box-shadow: var(--box-shadow); }
@@ -517,6 +565,18 @@ main.with-dock { padding-bottom: 230px; }
 .settings-group.danger .settings-group-head { border-bottom-color: var(--bad); }
 .settings-group.danger .settings-group-head .label { color: var(--bad); }
 .settings-group.danger .panel { box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--bad), 0 var(--px) 0 0 var(--bad), calc(-1 * var(--px)) 0 0 0 var(--bad), var(--px) 0 0 0 var(--bad), 4px 4px 0 var(--px) var(--shade); }
+
+/* ---------- Send a hello to the developer (opens the visitor's email app) ---------- */
+.hello-pill { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 380px; padding: 4px 4px 4px 14px; border: var(--px) solid var(--line); border-radius: 999px; background: var(--sunken); transition: border-color 0.1s steps(2); }
+.hello-pill:focus-within { border-color: var(--accent); }
+.hello-pill input { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding: 6px 0; font-size: 14px; color: var(--ink); }
+.hello-pill input:focus { box-shadow: none; outline: none; }
+.hello-pill button { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); transition: filter 0.1s steps(2); }
+.hello-pill button:hover { filter: brightness(1.08); }
+.app-foot-hero .hello-pill { margin-top: 18px; }
+.lp-foot-about .hello-pill { margin-top: 4px; }
+.contact-form { display: flex; flex-direction: column; gap: 12px; }
+.contact-form textarea { width: 100%; resize: vertical; min-height: 96px; }
 
 /* ---------- Mini timer: floats on every page while a session runs ---------- */
 .check-row { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; max-width: 70ch; }

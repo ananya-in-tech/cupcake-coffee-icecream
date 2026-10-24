@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import PixelScene from "../components/PixelScene";
 import { SHEETS, sheetById } from "../data";
-import { AREA_COLOR, PixelMark } from "../components/ui";
+import { AREA_COLOR } from "../components/ui";
 import { GoogleMark } from "../components/SyncStatus";
-import ThemeToggle from "../components/ThemeToggle";
+import SiteNav from "../components/SiteNav";
+import LandingFooter from "../components/LandingFooter";
 import { useEntry } from "../components/useEntry";
 import { firebaseConfigured } from "../sync/firebase";
 import { url } from "../paths";
@@ -78,13 +79,11 @@ export default function Landing() {
   const { returning, start, signInLabel, signInOrStart, restore, sync } = useEntry();
   const fileRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState(false);
   useReveal(rootRef);
 
   // The logo leads to this page, so here it scrolls back to the top.
   const toTop = (e: React.MouseEvent) => {
     e.preventDefault();
-    setMenu(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const goTo = (e: React.MouseEvent, id: string) => {
@@ -94,37 +93,19 @@ export default function Landing() {
 
   return (
     <div className="lp" ref={rootRef}>
-      <header className="lp-nav">
-        <nav className="lp-nav-side" aria-label="Tracks">
-          <a href={url("sheet/dsa")}>DSA</a>
-          <a href={url("sheet/os")}>CS subjects</a>
-          <a href={url("sheet/sd")}>System design</a>
-        </nav>
-        <a className="lp-logo" href={url("welcome")} aria-label="Cupcake Coffee Icecream home" onClick={toTop}>
-          <span className="brand-mark" aria-hidden="true"><PixelMark /></span>
-          CCI
-        </a>
-        <div className="lp-nav-side lp-nav-end">
-          <button type="button" className="lp-nav-btn" onClick={signInOrStart}>{signInLabel}</button>
-          <ThemeToggle className="lp-icon" />
-          <a className="lp-icon" href={url("focus")} aria-label="Focus timer" title="Focus timer"><TimerIcon /></a>
-          <button type="button" className="lp-icon" aria-label="Menu" aria-expanded={menu} aria-controls="lp-menu" onClick={() => setMenu((m) => !m)}>
-            {menu ? <CloseIcon /> : <MenuIcon />}
-          </button>
-        </div>
-        {menu && (
-          <nav className="lp-menu" id="lp-menu" aria-label="Menu" onClick={() => setMenu(false)}>
+      <SiteNav
+        variant="landing"
+        current="welcome"
+        onLogo={toTop}
+        action={<button type="button" className="lp-nav-btn" onClick={signInOrStart}>{signInLabel}</button>}
+        menuTop={() => (
+          <>
             <a href={url("welcome")} onClick={(e) => goTo(e, "features")}>Features</a>
             <a href={url("welcome")} onClick={(e) => goTo(e, "day")}>How a day works</a>
-            <a href={url("dashboard")}>Dashboard</a>
-            <a href={url("focus")}>Focus timer</a>
-            <a href={url("revise")}>Revision</a>
-            <a href={url("contests")}>Contests</a>
-            <a href={url("journal")}>Journal</a>
-            <a href={url("settings")}>Settings</a>
-          </nav>
+            <a href={url("dashboard")} onClick={(e) => { e.preventDefault(); start(); }}>Open tracker</a>
+          </>
         )}
-      </header>
+      />
 
       <section className="lp-hero">
         <PixelScene scene="canyon" kind="hero" />
@@ -251,57 +232,7 @@ export default function Landing() {
         <button type="button" className="px-btn" onClick={start}>{returning ? "Open my tracker" : "Start tracking"}</button>
       </section>
 
-      <section className="lp-winter">
-        <PixelScene scene="village" kind="band" />
-      <footer className="lp-foot">
-        <div className="lp-ghost" aria-hidden="true">CUPCAKE</div>
-        <div className="lp-foot-card">
-          <div className="lp-foot-top">
-            <div className="lp-foot-about">
-              <a className="lp-foot-logo" href={url("welcome")} aria-label="Cupcake Coffee Icecream home" onClick={toTop}><span className="brand-mark" aria-hidden="true"><PixelMark /></span>CCI</a>
-              <p>A daily tracker for software engineering interview prep. Skills, not platforms.</p>
-              <a href="https://github.com/ananya-in-tech/cupcake-coffee-icecream" target="_blank" rel="noreferrer" aria-label="Source code on GitHub"><GithubIcon /></a>
-            </div>
-            <nav className="lp-foot-cols" aria-label="Footer">
-              <div>
-                <h3>Tracks</h3>
-                <a href={url("sheet/dsa")}>DSA</a>
-                <a href={url("sheet/os")}>CS subjects</a>
-                <a href={url("sheet/sd")}>System design</a>
-              </div>
-              <div>
-                <h3>Tools</h3>
-                <a href={url("focus")}>Focus timer</a>
-                <a href={url("revise")}>Revision</a>
-                <a href={url("contests")}>Contests</a>
-                <a href={url("journal")}>Journal</a>
-              </div>
-              <div>
-                <h3>Account</h3>
-                <button type="button" onClick={signInOrStart}>{signInLabel}</button>
-                <button type="button" onClick={() => fileRef.current?.click()}>Restore a backup</button>
-                <a href={url("settings")}>Settings</a>
-              </div>
-            </nav>
-          </div>
-          <div className="lp-foot-bottom">
-            <span>© {new Date().getFullYear()} Cupcake Coffee Icecream</span>
-            <span>Your data stays in your browser</span>
-          </div>
-        </div>
-      </footer>
-      </section>
+      <LandingFooter />
     </div>
   );
 }
-
-/* Pixel icons for the header, drawn on a 9 × 9 grid. */
-const iconProps = { width: 18, height: 18, viewBox: "0 0 9 9", fill: "currentColor", shapeRendering: "crispEdges" as const, "aria-hidden": true };
-const TimerIcon = () => <svg {...iconProps}><path d="M3 0h3v1H3zM2 2h5v1H2zM1 3h1v4H1zM7 3h1v4H7zM2 7h5v1H2zM4 3h1v3H4zM5 5h1v1H5z" /></svg>;
-const MenuIcon = () => <svg {...iconProps}><path d="M1 1h7v1H1zM1 4h7v1H1zM1 7h7v1H1z" /></svg>;
-const CloseIcon = () => <svg {...iconProps}><path d="M1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM7 7h1v1H7zM7 1h1v1H7zM6 2h1v1H6zM5 3h1v1H5zM3 5h1v1H3zM2 6h1v1H2zM1 7h1v1H1z" /></svg>;
-const GithubIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.52 1.03 1.52 1.03.89 1.52 2.34 1.08 2.9.83.09-.64.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z" />
-  </svg>
-);

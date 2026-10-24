@@ -9,13 +9,14 @@ const SITE = "https://ananya-in-tech.github.io/cupcake-coffee-icecream/";
 describe("page metadata", () => {
   it("lists the landing page and every topic list in search", () => {
     assert.equal(pageMeta("welcome").index, true);
+    assert.equal(pageMeta("developer").index, true);
     for (const s of SHEETS) assert.equal(pageMeta(`sheet/${s.id}`, s).index, true, s.id);
   });
   it("keeps personal pages out of search", () => {
     for (const p of ["dashboard", "focus", "revise", "contests", "journal", "settings"]) assert.equal(pageMeta(p).index, false, p);
   });
   it("gives every page a unique title and a useful description", () => {
-    const pages = ["welcome", "dashboard", "focus", "revise", "contests", "journal", "settings"].map((p) => pageMeta(p));
+    const pages = ["welcome", "developer", "dashboard", "focus", "revise", "contests", "journal", "settings"].map((p) => pageMeta(p));
     const sheets = SHEETS.map((s) => pageMeta(`sheet/${s.id}`, s));
     const titles = [...pages, ...sheets].map((m) => m.title);
     assert.equal(new Set(titles).size, titles.length);
@@ -34,7 +35,8 @@ describe("sitemap and robots", () => {
   const routes = publicRoutes(SHEETS.map((s) => s.id));
   const xml = sitemapXml(SITE, routes, "2026-10-23");
   it("lists only public pages, as absolute URLs", () => {
-    assert.equal((xml.match(/<url>/g) ?? []).length, SHEETS.length + 1);
+    assert.equal((xml.match(/<url>/g) ?? []).length, SHEETS.length + 2);
+    assert.ok(xml.includes(`<loc>${SITE}developer</loc>`));
     assert.ok(xml.includes(`<loc>${SITE}welcome</loc>`));
     assert.ok(xml.includes(`<loc>${SITE}sheet/dsa</loc>`));
     assert.ok(!xml.includes("dashboard") && !xml.includes("#"));

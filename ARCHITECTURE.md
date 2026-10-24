@@ -68,7 +68,7 @@ flowchart LR
 ```
 src/
   main.tsx            start-up: restore deep link, intercept links, finish Spotify redirect, render <App/>
-  App.tsx             providers + Shell (sidebar, topbar, page switch, footer) + RunningPill
+  App.tsx             providers + Shell (sidebar, small-screen header, page switch, footer) + RunningPill
   routing.ts          pure address rules (tested): urlFor, routeFromPath, resolveRoute, decodeDeepLink
   router.ts           navigate(), useRoute(), installLinkNavigation(), restoreDeepLink()
   paths.ts            BASE from Vite, url(route), routeOf(pathname), siteRoot()
@@ -95,7 +95,7 @@ flowchart TD
   Music --> Shell[Shell<br/>route → page]
   Music --> Mini[MiniTimer]
   Shell --> Landing[Landing /welcome]
-  Shell --> Layout[Sidebar + topbar + page + AppFooter]
+  Shell --> Layout[Sidebar or small-screen header + page + AppFooter]
   Layout --> Pages[Dashboard · SheetView · Focus · Revision · Contests · Journal · Settings]
 ```
 

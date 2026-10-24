@@ -35,6 +35,12 @@ const PERSONAL: Record<string, string> = {
 /** Metadata for a resolved route such as "welcome", "dashboard" or "sheet/dsa". */
 export function pageMeta(page: string, sheet?: SheetInfo): PageMeta {
   if (page === "welcome") return { title: `${SITE_NAME} · Interview prep tracker`, description: SITE_DESCRIPTION, index: true };
+  if (page === "developer")
+    return {
+      title: `Meet the developer · ${SITE_NAME}`,
+      description: "Say hello to Ananya, the developer of Cupcake Coffee Icecream: send feedback, report a bug or suggest a topic for the free interview prep tracker.",
+      index: true,
+    };
   if (sheet) {
     const problems = sheet.items.filter((i) => i.diff).length;
     const what = sheet.kind === "problems" ? `${problems} problems by topic` : `${sheet.items.length} interview topics`;
@@ -50,8 +56,8 @@ export function pageMeta(page: string, sheet?: SheetInfo): PageMeta {
   return { title: `${PERSONAL[page] ?? "Dashboard"} · ${SITE_NAME}`, description: SITE_DESCRIPTION, index: false };
 }
 
-/** The pages worth listing in search results: the landing page and each topic list. */
-export const publicRoutes = (sheetIds: string[]) => ["welcome", ...sheetIds.map((id) => `sheet/${id}`)];
+/** The pages worth listing in search results: the landing page, Meet the developer, and each topic list. */
+export const publicRoutes = (sheetIds: string[]) => ["welcome", "developer", ...sheetIds.map((id) => `sheet/${id}`)];
 
 const xmlEscape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
