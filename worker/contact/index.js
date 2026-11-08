@@ -1,6 +1,6 @@
 // Sends messages from the app's contact form to the developer's inbox through Cloudflare Email Routing.
 // Free: email to a verified Email Routing destination doesn't count toward any sending quota.
-// The inbox addresses are a Worker secret (CONTACT_INBOX, comma-separated), never in the app or this repository.
+// The inbox address is a Worker secret (CONTACT_INBOX), never in the app or this repository.
 import { checkMessage } from "../../src/contactCheck.ts";
 
 const FROM = "cci@ananya-in-tech.me";
@@ -38,8 +38,7 @@ export default {
     try {
       await env.EMAIL.send({
         from: { email: FROM, name: "CCI" },
-        // Every inbox in the secret, comma-separated. Each must be a verified Email Routing destination.
-        to: env.CONTACT_INBOX.split(",").map((a) => a.trim()).filter(Boolean),
+        to: env.CONTACT_INBOX,
         // The visitor's address when they give one; otherwise the public address, never the private inbox.
         replyTo: m.replyTo || env.PUBLIC_REPLY_TO || undefined,
         subject: m.subject,

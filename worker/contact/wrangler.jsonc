@@ -15,8 +15,8 @@
       "allowed_sender_addresses": ["cci@ananya-in-tech.me"]
     }
   ]
-  // The inboxes messages go to are a secret, so they stay out of this public repository. Set them once with:
+  // The inbox messages go to is a secret, so it stays out of this public repository. Set it once with:
   //   npx wrangler secret put CONTACT_INBOX --config worker/contact/wrangler.jsonc
-  // and enter one or more addresses, comma-separated. Each must be a verified destination in
-  // Cloudflare → Email → Email Routing → Destination addresses.
+  // It must be a verified destination in Cloudflare → Email → Email Routing → Destination addresses
+  // (the inbox contact@ananya-in-tech.me forwards to).
 }
