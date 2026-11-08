@@ -29,7 +29,7 @@ export default function LandingFooter() {
               <a className="lp-foot-logo" href={url("welcome")} aria-label="Cupcake Coffee Icecream home" onClick={toTop}><span className="brand-mark" aria-hidden="true"><PixelMark /></span>CCI</a>
               <p>A daily tracker for software engineering interview prep. Skills, not platforms.</p>
               <HelloPill />
-              <a href="https://github.com/ananya-in-tech/cupcake-coffee-icecream" target="_blank" rel="noreferrer" aria-label="Source code on GitHub"><GithubIcon /></a>
+              <a href="https://github.com/ananya-in-tech" target="_blank" rel="noreferrer" aria-label="Ananya on GitHub" title="Ananya on GitHub"><GithubIcon /></a>
             </div>
             <nav className="lp-foot-cols" aria-label="Footer">
               <div>
