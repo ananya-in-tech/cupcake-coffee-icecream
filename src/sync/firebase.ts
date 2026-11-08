@@ -13,7 +13,10 @@ export const firebaseConfigured = Boolean(config.apiKey && config.authDomain && 
 async function load() {
   const [{ initializeApp }, authMod, fsMod] = await Promise.all([import("firebase/app"), import("firebase/auth"), import("firebase/firestore")]);
   const app = initializeApp(config);
-  return { authMod, fsMod, auth: authMod.getAuth(app), db: fsMod.getFirestore(app) };
+  // The Android app signs in through the browser, so it skips the hidden frame Firebase loads for pop-ups.
+  const { isNative } = await import("../platform");
+  const auth = isNative() ? authMod.initializeAuth(app, { persistence: authMod.indexedDBLocalPersistence }) : authMod.getAuth(app);
+  return { authMod, fsMod, auth, db: fsMod.getFirestore(app) };
 }
 
 export type Services = Awaited<ReturnType<typeof load>>;

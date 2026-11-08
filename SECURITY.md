@@ -147,11 +147,14 @@ sequenceDiagram
 | 2 | Abuse of the visible Firebase config | It's an identifier, not a credential. The rules and authorized domains apply. | ✅ |
 | 3 | Forged or replayed Spotify sign-in | PKCE S256 + random `state`, verifier used once, read-only scopes | ✅ |
 | 4 | Secrets leaking through the build | No secrets exist; only public `VITE_*` values; `.env.local` ignored | ✅ |
-| 5 | Script injection (XSS) | React escapes all text, and nothing uses `innerHTML`. Saved links must be `http://` or `https://` addresses (`safeLink()`). | ⚠️ No Content-Security-Policy yet. An XSS would expose `localStorage`, including the Spotify token. |
+| 5 | Script injection (XSS) | React escapes all text. The only `innerHTML` is Mermaid's SVG, rendered with `securityLevel: "strict"`, and KaTeX runs with `trust: false`. Saved links must be `http://` or `https://` addresses (`safeLink()`), and note links rely on Tiptap's URI check. | ⚠️ No Content-Security-Policy yet. An XSS would expose `localStorage`, including the Spotify token. |
 | 6 | A crafted backup file (or a tampered cloud copy) with a `javascript:`, `data:` or other non-web link | `safeLink()` checks links when you type them, and `normalize()` checks them again on every load, restore, sync and cross-tab update, dropping anything that isn't `http(s)://`. Covered by `tests/links.test.ts`. | ✅ |
 | 7 | Shared or lost computer | Sign out, Disconnect Spotify, Erase all data | ⚠️ Data and tokens are unencrypted in the browser profile |
 | 8 | A sync conflict overwrites a change | A merge on first sign-in, then last write wins | ⚠️ Keep backups |
 | 9 | A compromised dependency | Pinned versions, lockfile, small dependency tree | ⚠️ No automated audit yet |
+| 11 | The GitHub backup token leaking | Kept in this browser's `localStorage` only: never synced and never in a backup. The docs ask for a fine-grained token limited to one repository, and the app refuses to back up to a public one. | ⚠️ Unencrypted in the browser profile, like the Spotify token |
+| 12 | The helper being abused | Read-only, calls fixed addresses only, validates handles, refuses origins that aren't listed, and keeps the Spotify secret as a Worker secret. It only sees contest handles and search words. | ✅ |
+| 13 | Another Android app catching the sign-in link | The link carries a Google ID token, but the app accepts it only with the `state` it made, and Firebase checks the nonce only this app knows. The token lasts an hour and only signs in to this Firebase project. | ✅ |
 | 10 | Third parties seeing your visits | Google Fonts, Firebase and the Spotify embed get your IP address; there are no analytics | ⚠️ Self-host fonts to remove one |
 
 ### Hardening ideas

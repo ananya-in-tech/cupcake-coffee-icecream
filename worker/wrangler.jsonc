@@ -1,0 +1,12 @@
+{
+  "name": "cci-helper",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "vars": {
+    // Sites allowed to use this helper: the website, local development, and the Android app (https://localhost).
+    "ALLOWED_ORIGINS": "https://ananya-in-tech.github.io,http://127.0.0.1:5173,https://localhost"
+  }
+  // Spotify search also needs two secrets, set once with:
+  //   npx wrangler secret put SPOTIFY_CLIENT_ID --config worker/wrangler.jsonc
+  //   npx wrangler secret put SPOTIFY_CLIENT_SECRET --config worker/wrangler.jsonc
+}

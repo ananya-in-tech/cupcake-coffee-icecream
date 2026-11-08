@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { itemLinks, sectionLinks, type Item, type Sheet } from "../data";
 import { AREA_COLOR, DiffPill, Meter, useToast } from "../components/ui";
 import { fmt, today } from "../store/dates";
@@ -9,6 +9,10 @@ import { useStore, type Action } from "../store/store";
 import type { Confidence, ItemProgress, Status } from "../store/types";
 import { url } from "../paths";
 import { navigate } from "../router";
+import { MISTAKE_LABEL, MISTAKE_TAGS } from "../store/analytics";
+import { openNotesPanel } from "../notes/panel";
+import { liveNotes, useAllNotes } from "../notes/store";
+import { openTopicNotes } from "../notes/topic";
 
 type StatusFilter = "all" | "todo" | "learning" | "done" | "starred";
 const NEXT_STATUS: Record<Status, Status> = { todo: "learning", learning: "done", done: "todo" };
@@ -19,6 +23,10 @@ export default function SheetView({ sheet }: { sheet: Sheet }) {
   const { state, dispatch } = useStore();
   const p = sheetProgress(sheet, state);
   const color = AREA_COLOR[sheet.area];
+  const allNotes = useAllNotes();
+  const noted = useMemo(() => new Set(liveNotes(allNotes).flatMap((n) => (n.itemId ? [n.itemId] : []))), [allNotes]);
+  const listRef = useRef<HTMLDivElement>(null);
+  useRowKeys(listRef, sheet, state.progress, dispatch);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [diff, setDiff] = useState<"all" | "E" | "M" | "H">("all");
@@ -104,6 +112,7 @@ export default function SheetView({ sheet }: { sheet: Sheet }) {
         )}
       </div>
 
+      <div className="sheet-list stack" ref={listRef} style={{ gap: "inherit" }}>
       {sheet.sections.map((sec, si) => {
         const groups = sec.groups.map((g) => ({ ...g, items: g.items.filter(match) })).filter((g) => g.items.length);
         if (!groups.length) return null;
@@ -161,7 +170,7 @@ export default function SheetView({ sheet }: { sheet: Sheet }) {
                     )}
                     <div className="items">
                       {g.items.map((it) => (
-                        <Row key={it.id} sheet={sheet} item={it} p={state.progress[it.id]} dispatch={dispatch} />
+                        <Row key={it.id} sheet={sheet} item={it} p={state.progress[it.id]} hasNote={noted.has(it.id)} dispatch={dispatch} />
                       ))}
                     </div>
                   </div>
@@ -170,9 +179,41 @@ export default function SheetView({ sheet }: { sheet: Sheet }) {
           </details>
         );
       })}
+      </div>
       {shown === 0 && <div className="empty">Nothing matches these filters.</div>}
     </div>
   );
+}
+
+/** With the pointer over a row or focus inside it: X marks it done, R makes it due for revision, N opens its notes. */
+function useRowKeys(ref: React.RefObject<HTMLElement>, sheet: Sheet, progress: Record<string, ItemProgress>, dispatch: (a: Action) => void) {
+  const toast = useToast();
+  const latest = useRef(progress);
+  latest.current = progress;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && (t as HTMLInputElement).type !== "checkbox")) return;
+      const key = e.key.toLowerCase();
+      if (key !== "x" && key !== "r" && key !== "n") return;
+      const row = (t.closest?.(".it") ?? ref.current?.querySelector(".it:hover")) as HTMLElement | null;
+      const id = row?.dataset.item;
+      if (!id) return;
+      e.preventDefault();
+      if (key === "n") return openNotesPanel(id);
+      const done = latest.current[id]?.status === "done";
+      if (key === "x") {
+        dispatch(sheet.kind === "problems" ? { type: "toggleProblem", id } : { type: "setStatus", id, status: done ? "todo" : "done" });
+        toast(done ? "Marked not done" : "Marked done");
+      } else if (done) {
+        dispatch({ type: "dueNow", key: "item:" + id });
+        toast("Due for revision today");
+      } else toast("Mark it done first, then it can come up for revision");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ref, sheet, dispatch, toast]);
 }
 
 /** Starts the focus timer tagged with this category, showing time already spent on it. */
@@ -197,6 +238,7 @@ function FocusButton({ sheet, category, minutes }: { sheet: Sheet; category: str
           }
           dispatch({ type: "startTimer", tag: { area: sheet.area, sheetId: sheet.id, category }, target: t?.target ?? 50 });
           toast(t ? "Saved the previous session and started a new one" : `Focus started on ${category}`);
+          if (state.settings.focusOpensNotes) void openTopicNotes({ area: sheet.area, sheetId: sheet.id, category });
         }}
       >
         {live ? "● Focusing" : "⏱ Focus"}
@@ -205,15 +247,16 @@ function FocusButton({ sheet, category, minutes }: { sheet: Sheet; category: str
   );
 }
 
-const Row = memo(function Row({ sheet, item, p, dispatch }: { sheet: Sheet; item: Item; p?: ItemProgress; dispatch: (a: Action) => void }) {
+const Row = memo(function Row({ sheet, item, p, hasNote, dispatch }: { sheet: Sheet; item: Item; p?: ItemProgress; hasNote: boolean; dispatch: (a: Action) => void }) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
+  const [labelling, setLabelling] = useState(false);
   const status = p?.status ?? "todo";
   const done = status === "done";
   const links = p?.link ? [{ label: "My link", url: p.link }, ...itemLinks(sheet, item)] : itemLinks(sheet, item);
 
   return (
-    <div className={"it" + (done ? " done" : "")}>
+    <div className={"it" + (done ? " done" : "")} data-item={item.id}>
       {sheet.kind === "problems" ? (
         <input
           type="checkbox"
@@ -248,8 +291,16 @@ const Row = memo(function Row({ sheet, item, p, dispatch }: { sheet: Sheet; item
           )}
           {done && p?.next && <span>revise {fmt(p.next)}</span>}
           {done && p && p.next === null && <span style={{ color: "var(--good)" }}>mastered</span>}
+          {p?.mistakes?.map((m) => <span key={m.tag} className="mistake-tag">{MISTAKE_LABEL[m.tag]}</span>)}
           {p?.note && !editing && <span style={{ color: "var(--ink)" }}>📝 {p.note.length > 80 ? p.note.slice(0, 80) + "…" : p.note}</span>}
         </div>
+        {labelling && (
+          <div className="row" style={{ gap: 6, marginTop: 6 }} role="group" aria-label="Mistake labels">
+            {MISTAKE_TAGS.map((m) => (
+              <button key={m} type="button" className="tag-toggle" aria-pressed={p?.mistakes?.some((x) => x.tag === m) ?? false} onClick={() => dispatch({ type: "toggleMistake", key: "item:" + item.id, tag: m })}>{MISTAKE_LABEL[m]}</button>
+            ))}
+          </div>
+        )}
         {editing && (
           <form
             className="note-box"
@@ -274,7 +325,9 @@ const Row = memo(function Row({ sheet, item, p, dispatch }: { sheet: Sheet; item
         <button type="button" className={"icon-btn" + (p?.starred ? " on" : "")} aria-pressed={!!p?.starred} aria-label="Star for later" title="Star for later" onClick={() => dispatch({ type: "patchItem", id: item.id, patch: { starred: !p?.starred } })}>
           {p?.starred ? "★" : "☆"}
         </button>
-        <button type="button" className="icon-btn" aria-label="Notes" title="Notes and link" onClick={() => setEditing((v) => !v)}>✎</button>
+        <button type="button" className={"icon-btn" + (p?.mistakes?.length ? " on" : "")} aria-pressed={labelling} aria-label="Mistake labels" title="Label a mistake" onClick={() => setLabelling((v) => !v)}>🐞</button>
+        <button type="button" className="icon-btn" aria-label="Quick note and link" title="Quick note and link" onClick={() => setEditing((v) => !v)}>✎</button>
+        <button type="button" className={"icon-btn notes-btn" + (hasNote ? " on" : "")} aria-label={`Open notes for ${item.title}`} title="Open notes (N)" onClick={() => openNotesPanel(item.id)}>📓</button>
       </div>
     </div>
   );

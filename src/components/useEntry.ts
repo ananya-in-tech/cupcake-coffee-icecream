@@ -2,7 +2,8 @@ import { navigate } from "../router";
 import { useToast } from "./ui";
 import { firebaseConfigured } from "../sync/firebase";
 import { useSync } from "../sync/SyncProvider";
-import { normalize, useStore } from "../store/store";
+import { restoreBackup } from "../store/backup";
+import { useStore } from "../store/store";
 
 /**
  * The ways into the tracker from the landing page and the footer: start, sign in with Google, or restore a backup.
@@ -28,7 +29,7 @@ export function useEntry() {
 
   const restore = async (file: File) => {
     try {
-      const data = normalize(JSON.parse(await file.text()));
+      const data = await restoreBackup(JSON.parse(await file.text()));
       dispatch({ type: "replace", state: { ...data, settings: { ...data.settings, onboarded: true } } });
       toast("Backup restored");
       navigate("dashboard");

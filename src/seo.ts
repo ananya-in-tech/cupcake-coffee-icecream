@@ -25,6 +25,8 @@ export interface PageMeta {
 
 const PERSONAL: Record<string, string> = {
   dashboard: "Dashboard",
+  notes: "Notes",
+  analytics: "Analytics",
   focus: "Focus timer",
   revise: "Revision",
   contests: "Contests",
@@ -53,7 +55,7 @@ export function pageMeta(page: string, sheet?: SheetInfo): PageMeta {
       index: true,
     };
   }
-  return { title: `${PERSONAL[page] ?? "Dashboard"} · ${SITE_NAME}`, description: SITE_DESCRIPTION, index: false };
+  return { title: `${PERSONAL[page.split("/")[0]] ?? "Dashboard"} · ${SITE_NAME}`, description: SITE_DESCRIPTION, index: false };
 }
 
 /** The pages worth listing in search results: the landing page, Meet the developer, and each topic list. */

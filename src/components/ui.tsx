@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Component, createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { addDays, fmt, today, weekStart } from "../store/dates";
 import logoUrl from "../brand/logo-128.png";
 
@@ -198,6 +198,24 @@ export const setTitlePrefix = (p: string) => {
   titlePrefix = p;
   applyTitle();
 };
+
+/** Keeps a failure in one part of a page from taking the whole app down with it. */
+export class ErrorBoundary extends Component<{ children: ReactNode; label: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="panel" role="alert">
+        <h2>{this.props.label} ran into a problem</h2>
+        <p className="muted" style={{ margin: 0 }}>Your work is saved on this device. Reloading usually fixes this.</p>
+        <div><button type="button" className="btn sm" onClick={() => window.location.reload()}>Reload</button></div>
+      </div>
+    );
+  }
+}
 
 /* ---------- toast ---------- */
 const ToastCtx = createContext<(msg: string) => void>(() => {});

@@ -1,4 +1,4 @@
-import { useNow } from "./ui";
+import { useNow, useToast } from "./ui";
 import { useSync, type SyncStatus } from "../sync/SyncProvider";
 import { url } from "../paths";
 
@@ -33,6 +33,18 @@ export function SyncLine() {
         {status === "signed-out" ? " · Sign in to sync" : ""}
       </span>
     </a>
+  );
+}
+
+/** Sends and fetches everything now. */
+export function SyncButton() {
+  const { syncNow, syncing, user } = useSync();
+  const toast = useToast();
+  if (!user) return null;
+  return (
+    <button type="button" className="sync-btn" disabled={syncing} onClick={() => void syncNow().then(toast)}>
+      {syncing ? "Syncing…" : "⟳ Sync now"}
+    </button>
   );
 }
 

@@ -6,6 +6,8 @@ import { url } from "../paths";
 
 const PAGES = [
   { route: "dashboard", label: "Dashboard" },
+  { route: "notes", label: "Notes" },
+  { route: "analytics", label: "Analytics" },
   { route: "focus", label: "Focus timer" },
   { route: "revise", label: "Revision" },
   { route: "contests", label: "Contests" },
@@ -58,7 +60,7 @@ export default function SiteNav({ variant, current, due, menuTop, action, timer,
     <header ref={ref} className={"lp-nav" + (variant === "app" ? " app-nav" : "")}>
       {variant === "landing" && (
         <nav className="lp-nav-side" aria-label="Tracker">
-          {PAGES.filter((p) => p.route !== "focus").map((p) => <a key={p.route} href={url(p.route)}>{p.label}</a>)}
+          {PAGES.filter((p) => !["focus", "notes", "analytics"].includes(p.route)).map((p) => <a key={p.route} href={url(p.route)}>{p.label}</a>)}
         </nav>
       )}
       <a className="lp-logo" href={url("welcome")} aria-label="Cupcake Coffee Icecream home" onClick={onLogo}>

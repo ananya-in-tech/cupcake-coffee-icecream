@@ -1,0 +1,18 @@
+{
+  "name": "cci-contact",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "vars": {
+    // Sites allowed to send: the website, local development, and the Android app (https://localhost).
+    "ALLOWED_ORIGINS": "https://ananya-in-tech.github.io,http://127.0.0.1:5173,https://localhost"
+  },
+  "send_email": [
+    {
+      "name": "EMAIL",
+      // The verified destination address in Cloudflare Email Routing: the inbox that contact@ananya-in-tech.me
+      // forwards to. Email Routing → Destination addresses lists it. Replace this before deploying.
+      "destination_address": "YOUR-VERIFIED-INBOX@example.com",
+      "allowed_sender_addresses": ["website@ananya-in-tech.me"]
+    }
+  ]
+}

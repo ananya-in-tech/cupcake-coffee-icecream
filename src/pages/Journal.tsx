@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { lookupItem } from "../data";
 import { AREA_COLOR, DiffPill, useToast } from "../components/ui";
-import { addDays, fmt, fmtLong, today } from "../store/dates";
+import { addDays, fmt, fmtLong, today, weekStart } from "../store/dates";
+import { outputBy, weekReview } from "../store/analytics";
 import { fmtMinutes, tagLabel, trackedByDate } from "../store/focus";
 import { daySummaries, solvedByDate } from "../store/stats";
 import { safeLink } from "../store/links";
@@ -14,6 +15,13 @@ const MINUTE_AREAS: { id: StudyArea; label: string }[] = [
   { id: "cs", label: "CS subjects" },
   { id: "sd", label: "System design" },
   { id: "contest", label: "Contest / mock" },
+];
+const LEVELS = [
+  { n: 1, energy: "Drained", mood: "Low" },
+  { n: 2, energy: "Tired", mood: "Meh" },
+  { n: 3, energy: "OK", mood: "OK" },
+  { n: 4, energy: "Good", mood: "Good" },
+  { n: 5, energy: "Great", mood: "Great" },
 ];
 const TOPICS = ["Arrays", "Strings", "Hashing", "Two pointers", "Sliding window", "Binary search", "Linked list", "Stack / queue", "Recursion / backtracking", "Trees", "BST", "Heaps", "Graphs", "Dynamic programming", "Greedy", "Tries", "Bit manipulation", "Maths", "Other"];
 
@@ -53,6 +61,24 @@ export default function Journal() {
           {date !== today() && <button className="btn sm" type="button" onClick={() => setDate(today())}>Today</button>}
         </div>
       </div>
+
+      <section className="panel">
+        <h2>How was the day?</h2>
+        <div className="mood-row">
+          {(["energy", "mood"] as const).map((field) => (
+            <div key={field} className="row">
+              <span className="label" style={{ width: 56 }}>{field === "energy" ? "Energy" : "Mood"}</span>
+              <div className="seg" role="group" aria-label={field === "energy" ? "Energy" : "Mood"}>
+                {LEVELS.map((l) => (
+                  <button key={l.n} type="button" aria-pressed={day[field] === l.n} onClick={() => dispatch({ type: "setDay", date, patch: { [field]: day[field] === l.n ? undefined : l.n } })}>{l[field]}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <WeeklyReview date={date} />
 
       <div className="grid-2">
         <div className="stack">
@@ -210,5 +236,71 @@ export default function Journal() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The week containing `date`, filled in from what you logged, and how energy and mood line up with output. */
+function WeeklyReview({ date }: { date: string }) {
+  const { state } = useStore();
+  const [from, setFrom] = useState(weekStart(date));
+  useEffect(() => setFrom(weekStart(date)), [date]);
+  const w = weekReview(state, from);
+  const levels = (["energy", "mood"] as const).map((f) => ({ f, rows: outputBy(state, f).filter((r) => r.days > 0) }));
+  const logged = levels.some((l) => l.rows.length >= 2);
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Weekly review</h2>
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn sm" type="button" aria-label="Previous week" onClick={() => setFrom(addDays(from, -7))}>←</button>
+          <span className="small muted num">{fmt(w.from)} to {fmt(w.to)}</span>
+          <button className="btn sm" type="button" aria-label="Next week" disabled={addDays(from, 7) > today()} onClick={() => setFrom(addDays(from, 7))}>→</button>
+        </div>
+      </div>
+      <div className="week-stats">
+        <div><b className="num">{w.solved}</b><span>solved</span></div>
+        <div><b className="num">{w.topics}</b><span>topics</span></div>
+        <div><b className="num">{w.reviews}</b><span>revisions</span></div>
+        <div><b className="num">{fmtMinutes(w.minutes)}</b><span>focused</span></div>
+        <div><b className="num">{w.notes}</b><span>notes</span></div>
+        <div><b className="num">{w.activeDays}/7</b><span>active days</span></div>
+        {w.energy !== null && <div><b className="num">{w.energy.toFixed(1)}</b><span>avg energy</span></div>}
+        {w.mood !== null && <div><b className="num">{w.mood.toFixed(1)}</b><span>avg mood</span></div>}
+      </div>
+      <div className="grid-3">
+        <div>
+          <div className="label">Wins</div>
+          {w.wins.length ? <ul className="plain">{w.wins.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="muted small">Nothing logged yet this week.</div>}
+        </div>
+        <div>
+          <div className="label">Weak spots</div>
+          {w.weakSpots.length ? <ul className="plain">{w.weakSpots.map((x) => <li key={x}>{x}</li>)}</ul> : <div className="muted small">No patterns are fading.</div>}
+        </div>
+        <div>
+          <div className="label">Top mistakes</div>
+          {w.mistakes.length ? <ul className="plain">{w.mistakes.map((m) => <li key={m.tag}>{m.label} <span className="num muted">×{m.count}</span></li>)}</ul> : <div className="muted small">No mistakes labelled this week.</div>}
+        </div>
+      </div>
+      {logged && (
+        <>
+          <div className="label">Energy and mood against what you got done</div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th></th><th className="num">Days</th><th className="num">Solved a day</th><th className="num">Time a day</th></tr></thead>
+              <tbody>
+                {levels.flatMap(({ f, rows }) => rows.map((r) => (
+                  <tr key={f + r.level}>
+                    <td>{f === "energy" ? "Energy" : "Mood"}: {LEVELS[r.level - 1][f]}</td>
+                    <td className="num">{r.days}</td>
+                    <td className="num">{r.solved.toFixed(1)}</td>
+                    <td className="num">{fmtMinutes(r.minutes)}</td>
+                  </tr>
+                )))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
   );
 }

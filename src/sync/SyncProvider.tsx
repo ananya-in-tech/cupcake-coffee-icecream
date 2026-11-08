@@ -3,6 +3,9 @@ import { hasData, normalize, useStore } from "../store/store";
 import type { State } from "../store/types";
 import { describeError, firebaseConfigured, services } from "./firebase";
 import { mergeStates } from "./merge";
+import { eraseCloudNotes, syncNotes } from "./notesSync";
+import { isNative } from "../platform";
+import { listenForSignIn, startNativeSignIn } from "./nativeAuth";
 
 export type SyncStatus = "unavailable" | "signed-out" | "connecting" | "synced" | "saving" | "error";
 
@@ -13,6 +16,12 @@ export interface SyncInfo {
   error: string | null;
   signIn: () => Promise<boolean>;
   signOut: () => Promise<void>;
+  /** Sends and fetches everything now. Resolves to a message saying what happened. */
+  syncNow: () => Promise<string>;
+  syncing: boolean;
+  /** When notes last synced on this device. */
+  notesSynced: number | null;
+  eraseCloud: () => Promise<void>;
 }
 
 const Ctx = createContext<SyncInfo | null>(null);
@@ -35,6 +44,11 @@ const DEVICE = (() => {
 })();
 
 const SAVE_DELAY = 1500;
+const LAST_SYNC_KEY = "cci:last-sync";
+const SYNC_EVERY = 24 * 3_600_000;
+const SYNC_CHECK = 3_600_000;
+
+const readLastSync = () => Number(localStorage.getItem(LAST_SYNC_KEY)) || null;
 
 /**
  * Keeps your progress in Firestore at users/{uid} while you're signed in.
@@ -48,6 +62,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [lastSynced, setLastSynced] = useState<number | null>(null);
   const [ready, setReady] = useState(false); // first reconcile for this account is done
+  const [syncing, setSyncing] = useState(false);
+  const [notesSynced, setNotesSynced] = useState<number | null>(readLastSync);
   const cloudJson = useRef<string | null>(null); // the JSON the cloud currently holds, as far as we know
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -150,8 +166,91 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t);
   }, [state, uid, ready, fail]);
 
+  const syncNow = useCallback(async () => {
+    if (!uid) return firebaseConfigured ? "Sign in to sync across devices" : "Sync isn't set up for this copy of the app";
+    if (!navigator.onLine) return "You're offline. Everything is saved here and will sync when you're back";
+    setSyncing(true);
+    try {
+      const { fsMod, db } = await services();
+      const json = JSON.stringify(stateRef.current);
+      if (json !== cloudJson.current) {
+        await fsMod.setDoc(fsMod.doc(db, "users", uid), { json, updatedAt: Date.now(), device: DEVICE });
+        cloudJson.current = json;
+      }
+      const r = await syncNotes(uid);
+      const now = Date.now();
+      localStorage.setItem(LAST_SYNC_KEY, String(now));
+      setNotesSynced(now);
+      setLastSynced(now);
+      setError(null);
+      setStatus("synced");
+      if (r.skipped) return `Synced, but ${r.skipped} note${r.skipped === 1 ? " is" : "s are"} too large for the cloud and stayed on this device`;
+      return r.pushed + r.pulled ? `Synced: ${r.pushed} sent, ${r.pulled} received` : "Everything is up to date";
+    } catch (e) {
+      fail(e);
+      return describeError(e) ?? "Sync didn't finish";
+    } finally {
+      setSyncing(false);
+    }
+  }, [uid, fail]);
+
+  // Sync when the app opens, when the connection comes back, and every 24 hours after that.
+  useEffect(() => {
+    if (!uid || !ready) return;
+    void syncNow();
+    const due = () => {
+      if (Date.now() - (readLastSync() ?? 0) >= SYNC_EVERY) void syncNow();
+    };
+    const back = () => void syncNow();
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type === "cci-sync") void syncNow();
+    };
+    const t = window.setInterval(due, SYNC_CHECK);
+    window.addEventListener("online", back);
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener("online", back);
+      navigator.serviceWorker?.removeEventListener("message", onMessage);
+    };
+  }, [uid, ready, syncNow]);
+
+  const eraseCloud = useCallback(async () => {
+    if (uid) await eraseCloudNotes(uid);
+  }, [uid]);
+
+  // The Android app: sign-in finishes when the browser hands the result back.
+  useEffect(() => {
+    void listenForSignIn((message) => {
+      setError(message);
+      setStatus("error");
+    });
+  }, []);
+
+  // The Android app syncs whenever you come back to it.
+  useEffect(() => {
+    if (!isNative() || !uid || !ready) return;
+    let remove: (() => void) | undefined;
+    void import("@capacitor/app").then(({ App }) =>
+      App.addListener("resume", () => void syncNow()).then((h) => {
+        remove = () => void h.remove();
+      })
+    );
+    return () => remove?.();
+  }, [uid, ready, syncNow]);
+
   const signIn = useCallback(async () => {
     if (!firebaseConfigured) return false;
+    if (isNative()) {
+      try {
+        await startNativeSignIn();
+      } catch (e) {
+        setError((e as Error).message);
+        setStatus("error");
+      }
+      // Finishes later, when the browser returns to the app.
+      return false;
+    }
     try {
       const { authMod, auth } = await services();
       await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
@@ -167,5 +266,5 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     await authMod.signOut(auth);
   }, []);
 
-  return <Ctx.Provider value={{ status, user, lastSynced, error, signIn, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ status, user, lastSynced, error, signIn, signOut, syncNow, syncing, notesSynced, eraseCloud }}>{children}</Ctx.Provider>;
 }

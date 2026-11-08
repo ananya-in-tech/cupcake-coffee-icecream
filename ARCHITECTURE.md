@@ -1,6 +1,6 @@
 # Architecture
 
-Cupcake Coffee Icecream is a static single-page app. Everything runs in your browser: there is no backend of its own. GitHub Pages serves the files. Google (Firebase) is optional, for sign-in and sync, and Spotify is optional, for focus music.
+Cupcake Coffee Icecream is a static single-page app and an installable PWA. Everything runs in your browser: there is no backend of its own. GitHub Pages serves the files. Google (Firebase) is optional, for sign-in and sync; Spotify is optional, for focus music; and a small Cloudflare Worker is optional, for LeetCode and AtCoder contest data.
 
 > **Full diagrams:** [`docs/diagrams/architecture.drawio`](docs/diagrams/architecture.drawio) has six tabs: system context, components, routing, data and sync, focus timer, and build and deploy. Open it at [app.diagrams.net](https://app.diagrams.net) (**File → Open from → Device**) or with the *Draw.io Integration* extension in VS Code. The Mermaid diagrams below are simplified versions that GitHub renders inline.
 
@@ -57,7 +57,11 @@ flowchart LR
 | Piece | Role | Required? |
 | --- | --- | --- |
 | GitHub Pages | Serves the built static files over HTTPS | Yes (or any static host) |
-| `localStorage` | The working copy of all your data | Yes |
+| `localStorage` | The working copy of your progress, journal and flashcards | Yes |
+| IndexedDB (`cci-notes`) | Notes, their images and version history | Yes |
+| Service worker | Keeps the whole app available offline, and wakes daily where the browser allows it | No: the app works online without it |
+| Helper (`worker/`) | Reads AtCoder for the website and searches Spotify without signing in | No: Codeforces works directly, the Android app reads AtCoder itself, and search falls back to Spotify's own page |
+| Android app (`android/`) | A Capacitor wrapper around the same build, installed by hand | No |
 | Firebase Auth + Firestore | Google sign-in, plus one document per user to sync devices | No: without `VITE_FIREBASE_*` the app is local-only |
 | Spotify Accounts + Web API | Lists your own playlists | No: needs `VITE_SPOTIFY_CLIENT_ID` |
 | Spotify iFrame API | The embedded player on the Focus page | No: only loads when music is used |
@@ -73,15 +77,21 @@ src/
   router.ts           navigate(), useRoute(), installLinkNavigation(), restoreDeepLink()
   paths.ts            BASE from Vite, url(route), routeOf(pathname), siteRoot()
   spa404.ts           builds the GitHub Pages 404.html that hands deep links back to the app
-  store/              types, reducer + normalize(), stats, focus helpers, dates, backup download
-  sync/               firebase.ts (lazy SDK), SyncProvider.tsx, merge.ts
+  store/              types, reducer + normalize(), srs.ts (SM-2), analytics.ts, stats, focus helpers, dates, backup.ts
+  notes/              db.ts (IndexedDB), store.ts (notes in memory + subscribe), text, markdown, flashcards, search, templates
+  notes/editor/       NoteEditor (lazy) and the Tiptap extensions: code blocks, callouts, Mermaid, images, slash menu, find
+  contests/           api.ts: ratings, calendar, cached in localStorage
+  sync/               firebase.ts (lazy SDK), SyncProvider.tsx, merge.ts, notesSync.ts, github.ts
+  sw.ts, pwa.ts       service worker; install, update and background sync helpers
+  reminders.ts        which reminders are due (pure)
   spotify/            account.ts (PKCE + Web API), iframeApi.ts (embed controller)
   data/               topic outlines for DSA, OS, DBMS, CN, OOP and system design, plus the parser
   pixel/              canvas engine + four seasonal scenes (canyon, temple, koi, village)
-  components/         ui (charts, ring, heatmap, toast), PixelScene, AppFooter, MiniTimer,
-                      ThemeToggle, Music, SyncStatus, TagPicker, useEntry
-  pages/              Landing, Dashboard, SheetView, Focus, Revision, Contests, Journal, Settings
+  components/         ui (charts, ring, heatmap, toast), PixelScene, AppFooter, MiniTimer, ThemeToggle, Music,
+                      SyncStatus, TagPicker, useEntry, NotesPanel, CommandPalette, Reminders
+  pages/              Landing, Dashboard, Notes, Analytics, SheetView, Focus, Revision, Contests, Journal, Settings
 tests/                node:test suites (bundled with esbuild by scripts/test.mjs)
+worker/               optional contest proxy (Cloudflare Workers); parse.js is covered by tests/
 ```
 
 Providers wrap the app in this order. Each one can use the ones above it:
@@ -137,12 +147,14 @@ There is one `State` object (`src/store/types.ts`):
 | Field | What it holds |
 | --- | --- |
 | `settings` | name, prep start and target dates, daily and weekly goals, theme, onboarding flag, Spotify link, music and mini-timer switches |
-| `progress` | per checklist item: status, solved date, confidence, review history, note, link, star |
+| `progress` | per checklist item: status, solved date, confidence, SM-2 fields (ease, interval, reps, lapses), review history, mistake labels, note, link, star |
 | `custom` | problems solved outside the lists (they count toward the daily goal) |
 | `contests` | contest results, rank, rating and upsolves |
-| `days` | per date: untracked minutes per area and the journal note |
+| `days` | per date: untracked minutes per area, the journal note, energy, mood and notes edited |
 | `sessions` | saved focus sessions: topic tag, start, minutes, note |
 | `timer` | the running focus timer, or `null` |
+| `cards` | flashcards made from notes, with the same review fields as problems |
+| `upsolves` | contest problems waiting to be upsolved |
 
 ```mermaid
 sequenceDiagram
@@ -165,6 +177,49 @@ sequenceDiagram
 - **First sign-in on a device:** `getDoc(users/{uid})`. If there is no cloud copy, the local copy is uploaded. If only one side has data, that side is used. If both have data, `mergeStates()` combines them: union by id, keep the further-along status, take the maximum minutes per day and the longer note.
 - **After that:** the whole document is written 1.5 s after the last change, and the latest write wins. Each write carries a per-browser `device` id, so a browser ignores its own echoes.
 - **Backups:** the JSON of the whole state, downloaded from Settings or the footer. A restore goes through `normalize()` and then syncs like any other change.
+
+### Notes
+
+Notes are stored apart from `State`. The state document has to stay small for `localStorage` and Firestore's 1 MiB limit, and notes with images and history wouldn't.
+
+```mermaid
+flowchart LR
+  Editor[NoteEditor] -->|800 ms after typing stops| NS[notes/store.ts]
+  NS --> IDB[(IndexedDB cci-notes:<br/>notes, versions, images, kv)]
+  NS -->|BroadcastChannel| Tabs[Other tabs]
+  NS --> UI[useAllNotes: lists, panel, search, backlinks]
+  Sync[notesSync.ts] <-->|one document each| FS[(users/uid/notes, users/uid/images)]
+  NS <--> Sync
+```
+
+- **A note** holds its Tiptap JSON, plus plain text, links and a word count worked out on save, so search and backlinks never need an editor.
+- **Sync** pulls documents with `updatedAt` newer than the last pull, then pushes notes marked `dirty`. The newest edit wins, and a local copy about to be replaced goes into version history first.
+- **Version history** keeps a snapshot at most every 2 minutes while you edit, up to 50 per note, on this device only.
+- **Images** are shrunk to 1400 px WebP and referenced as `cci-img:<id>`, so each fits in one cloud document.
+- **The editor is lazy-loaded**, and Mermaid loads only when a diagram is shown, so the rest of the app stays light.
+
+### Revision
+
+`store/srs.ts` is SM-2: Again resets to 1 day and lowers the ease; Hard grows the gap by 1.2×; Good multiplies it by the ease; Easy adds a 1.3× bonus. How a solve went sets the first gap (2, 7 or 21 days). Items saved before SM-2 pick up from their old `stage` and `conf`. `retention()` estimates memory as 0.9^(days since review ÷ interval), which feeds the pattern heatmap and the readiness score.
+
+### The Android app
+
+`android/` is a Capacitor project that serves the same `dist/` from inside the app, so nothing loads over the network except data. `src/platform.ts` is the one place that differs by platform:
+
+| Need | Website and Windows app | Android app |
+| --- | --- | --- |
+| Google sign-in | Firebase pop-up | Google in a browser tab → `app-login.html` → `cciprep://auth` → `signInWithCredential` |
+| Saving a file | Download | Write to the cache, then the share sheet |
+| AtCoder | Through the helper | Native HTTP, no helper |
+| Reminders | Shown when the app opens | Scheduled with the phone for the next 7 days, rebuilt on every change |
+| Offline | Service worker | Files are inside the app |
+| Sync | Open, every 24 h, online again, Sync now | The same, plus every time you return to the app |
+
+The browser sign-in uses Google's ID-token flow: the app makes a random `state` and nonce, sends Google only the nonce's SHA-256, and accepts the returned token only with the matching `state`. Firebase checks the nonce, so a token copied from somewhere else can't be used.
+
+### Offline and updates
+
+`vite-plugin-pwa` adds the build's file list to `src/sw.ts`, which precaches everything, editor and diagrams included. A new version waits instead of taking over, because an open page may still need files from its own version; the app offers a reload instead. Chrome and Edge fire `periodicsync` about daily for an installed app: an open window syncs, and otherwise the worker shows the reminders the app last saved. A closed app can't upload to Firestore, because it would need the signed-in session, so offline changes go up the next time the app opens.
 
 ## 5. Focus timer, mini timer and music
 
@@ -209,7 +264,9 @@ On every push to `main`, `.github/workflows/deploy.yml` runs `npm ci`, `npm test
 | Decision | Why |
 | --- | --- |
 | No backend | Free to host, private by default, works offline. Firebase is optional and uses only the client SDK. |
-| One state object, one Firestore document | Simple to back up, restore and sync. The data stays far below Firestore's 1 MiB document limit. |
+| One state object, one Firestore document | Simple to back up, restore and sync. The data stays far below Firestore's 1 MiB document limit. Notes are the exception, with a document each. |
+| Hand-written Markdown export | Every custom block gets a sensible form, the code is tested on its own, and exporting everything needs no editor open. |
+| Reminders when the app opens | Exact-time alerts with the app closed need a push server, and this app has none. |
 | Last write wins after a first merge | Easy to reason about for one person on a few devices. The merge prevents losing data the first time a device joins. |
 | Path routing with a 404 fallback | Clean, shareable URLs on a static host that has no server-side rewrites. |
 | Lazy-loaded Firebase SDK | People who never sign in don't download it. |

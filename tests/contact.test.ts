@@ -9,7 +9,7 @@ const parse = (link: string) => {
 
 describe("send a hello", () => {
   it("addresses the developer", () => {
-    assert.equal(DEV_EMAIL, "ananya.in.tech.19@gmail.com");
+    assert.equal(DEV_EMAIL, "contact@ananya-in-tech.me");
     assert.equal(parse(helloMailto("hi")).to, DEV_EMAIL);
   });
   it("sends a friendly default when the box is empty", () => {

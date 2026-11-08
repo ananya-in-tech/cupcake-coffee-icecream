@@ -13,7 +13,7 @@ describe("page metadata", () => {
     for (const s of SHEETS) assert.equal(pageMeta(`sheet/${s.id}`, s).index, true, s.id);
   });
   it("keeps personal pages out of search", () => {
-    for (const p of ["dashboard", "focus", "revise", "contests", "journal", "settings"]) assert.equal(pageMeta(p).index, false, p);
+    for (const p of ["dashboard", "notes", "notes/abc", "analytics", "focus", "revise", "contests", "journal", "settings"]) assert.equal(pageMeta(p).index, false, p);
   });
   it("gives every page a unique title and a useful description", () => {
     const pages = ["welcome", "developer", "dashboard", "focus", "revise", "contests", "journal", "settings"].map((p) => pageMeta(p));

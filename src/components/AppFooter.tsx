@@ -70,7 +70,7 @@ export default function AppFooter() {
           <p>A full copy of your progress, kept on your own computer.</p>
           <div className="app-foot-pill">
             <span>cupcake-coffee-icecream-{t}.json</span>
-            <button type="button" onClick={() => { downloadBackup(state); toast("Backup downloaded"); }} aria-label="Download a backup" title="Download a backup"><ArrowIcon /></button>
+            <button type="button" onClick={() => void downloadBackup(state).then(() => toast("Backup saved"))} aria-label="Download a backup" title="Download a backup"><ArrowIcon /></button>
           </div>
           <button type="button" className="app-foot-link" onClick={() => fileRef.current?.click()}>Restore a backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ""; }} />

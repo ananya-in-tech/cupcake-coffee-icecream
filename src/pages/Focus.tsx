@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import TagPicker from "../components/TagPicker";
 import { FOCUS_PLAYLISTS, useMusic } from "../components/Music";
 import { toSpotifyUri } from "../spotify/iframeApi";
+import { SpotifySearch } from "../components/SpotifySearch";
+import { isNative } from "../platform";
 import { connectSpotify, disconnectSpotify, fetchMe, fetchMyPlaylists, isConnected, redirectAllowed, spotifyAccountConfigured, type MyPlaylist } from "../spotify/account";
 import { AREA_COLOR, Meter, Ring, useNow, useToast } from "../components/ui";
 import { addDays, fmt, fmtLong, today } from "../store/dates";
 import { AREA_LABEL, fmtClock, fmtMinutes, tagLabel, totalsByCategory } from "../store/focus";
 import { timerElapsed, useStore } from "../store/store";
 import type { FocusTag, StudyArea } from "../store/types";
+import { openTopicNotes } from "../notes/topic";
 
 const TARGETS = [0, 25, 50, 90];
 const RANGES = [
@@ -92,8 +95,20 @@ export default function Focus() {
                     ))}
                   </div>
                 </div>
+                <label className="check-row">
+                  <input type="checkbox" className="check" checked={state.settings.focusOpensNotes} onChange={(e) => dispatch({ type: "settings", patch: { focusOpensNotes: e.target.checked } })} />
+                  <span>Open the notes for this topic in focus mode</span>
+                </label>
                 <div>
-                  <button type="button" className="btn primary big" onClick={() => { dispatch({ type: "startTimer", tag: draft, target: target || undefined }); toast("Timer started"); }}>
+                  <button
+                    type="button"
+                    className="btn primary big"
+                    onClick={() => {
+                      dispatch({ type: "startTimer", tag: draft, target: target || undefined });
+                      toast("Timer started");
+                      if (state.settings.focusOpensNotes) void openTopicNotes(draft);
+                    }}
+                  >
                     ▶ Start focus
                   </button>
                 </div>
@@ -255,7 +270,7 @@ function MusicCard() {
       <div className="panel-head">
         <h2 id="music-h">Focus music</h2>
         <span className="row" style={{ gap: 6 }}>
-          <a className="btn sm" href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noreferrer">Log in to Spotify ↗</a>
+          {!isNative() && <a className="btn sm" href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noreferrer">Log in to Spotify ↗</a>}
           <button type="button" className="btn sm" onClick={music.reload} title="Reload the player, e.g. after logging in">Reload player</button>
         </span>
       </div>
@@ -267,7 +282,10 @@ function MusicCard() {
 
       <div ref={slotRef} className="music-slot">{music.error ?? "Loading Spotify…"}</div>
 
-      <MyPlaylists current={current} />
+      <SpotifySearch />
+
+      {/* Connecting a Spotify account stays on the website; the app uses search instead. */}
+      {!isNative() && <MyPlaylists current={current} />}
 
       <form
         className="row"
@@ -290,7 +308,9 @@ function MusicCard() {
         Bring up the player when I start a focus session from another page
       </label>
       <div className="small muted">
-        To hear full songs, log in to Spotify in this browser, then press Reload player. Without logging in, Spotify plays 30-second previews.
+        {isNative()
+          ? "The player here plays 30-second previews. For full songs, use Open in Spotify on a search result."
+          : "To hear full songs, log in to Spotify in this browser, then press Reload player. Without logging in, Spotify plays 30-second previews."}{" "}
         If you leave this page while music is playing, it keeps playing in a small player in the corner.
       </div>
     </section>

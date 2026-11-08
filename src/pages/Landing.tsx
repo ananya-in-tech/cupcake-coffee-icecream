@@ -38,7 +38,7 @@ const FEATURES = [
   { icon: ICONS.tree, title: "One DSA track, by topic", body: `${dsaProblems} problems and ${dsaConcepts} concepts across ${dsa.sections.length} topics, merged from takeUforward and GeeksforGeeks. Each problem appears once, with links to every source that covers it.`, c: "var(--t-dsa)" },
   { icon: ICONS.book, title: "CS subjects and system design", body: `${subjectTopics} topics across OS, DBMS, Computer Networks, OOP and system design, each marked Not started, Learning or Done.`, c: "var(--t-cs)" },
   { icon: ICONS.hourglass, title: "Focus timer", body: "Tag a session with a topic and the time adds to that topic. See exactly where your hours went this week.", c: "var(--t-sd)" },
-  { icon: ICONS.loop, title: "Revision that comes back", body: "Rate each solve. Problems you struggled with return after 2, 7 and 21 days so they stick before the interview.", c: "var(--t-contest)" },
+  { icon: ICONS.loop, title: "Revision that comes back", body: "Recall the approach, check your notes, then rate it. Spaced repetition brings each problem back just before you'd forget it.", c: "var(--t-contest)" },
   { icon: ICONS.trophy, title: "Contests and rating", body: "Log your weekly contest, track upsolves and watch your rating trend per platform.", c: "var(--t-dsa)" },
   { icon: ICONS.cloud, title: "Synced, with backups you keep", body: "Sign in with Google to sync between your laptop and phone. You can still download a full backup file any time.", c: "var(--t-cs)" },
 ];

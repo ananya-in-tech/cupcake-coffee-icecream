@@ -14,6 +14,8 @@ export function mergeStates(cloud: State, local: State): State {
     sessions: unionById(cloud.sessions, local.sessions),
     days: mergeDays(cloud.days, local.days),
     timer: local.timer ?? cloud.timer,
+    cards: unionById(cloud.cards, local.cards),
+    upsolves: unionById(cloud.upsolves, local.upsolves),
   };
 }
 
@@ -45,6 +47,7 @@ function mergeProgress(a: Record<string, ItemProgress>, b: Record<string, ItemPr
       note: pick.note || other.note,
       link: pick.link || other.link,
       starred: pick.starred || other.starred || undefined,
+      mistakes: pick.mistakes ?? other.mistakes,
     };
   }
   return out;
@@ -64,7 +67,8 @@ function mergeDays(a: Record<string, DayLog>, b: Record<string, DayLog>) {
       minutes[key] = Math.max(Number(v) || 0, Number(minutes[key]) || 0) || undefined;
     }
     const note = (mine.note ?? "").length >= (theirs.note ?? "").length ? mine.note : theirs.note;
-    out[date] = { minutes, note };
+    const notes = [...new Set([...(theirs.notes ?? []), ...(mine.notes ?? [])])];
+    out[date] = { minutes, note, energy: mine.energy ?? theirs.energy, mood: mine.mood ?? theirs.mood, notes: notes.length ? notes : undefined };
   }
   return out;
 }

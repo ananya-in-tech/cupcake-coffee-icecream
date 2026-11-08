@@ -1,9 +1,15 @@
 import { useState } from "react";
-import { LineChart, useToast } from "../components/ui";
+import { LineChart, useNow, useToast } from "../components/ui";
+import { SITES, useContestData, type Site, type Upcoming } from "../contests/api";
+import { createNote, getNote, useAllNotes } from "../notes/store";
+import { templateDoc } from "../notes/templates";
+import { safeLink } from "../store/links";
+import { url } from "../paths";
+import { navigate } from "../router";
 import { addDays, fmt, today, weekStart } from "../store/dates";
 import { weekContests } from "../store/stats";
 import { useStore } from "../store/store";
-import type { Contest } from "../store/types";
+import type { Contest, Upsolve } from "../store/types";
 
 const PLATFORMS = ["LeetCode", "Codeforces", "CodeChef", "AtCoder", "GeeksforGeeks", "Other"];
 
@@ -13,6 +19,7 @@ export default function Contests() {
   const [platform, setPlatform] = useState("LeetCode");
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const { weeklyContests } = state.settings;
+  const data = useContestData(state.settings.handles, state.settings.proxyUrl);
   const sorted = [...state.contests].sort((a, b) => b.date.localeCompare(a.date));
   const thisWeek = weekContests(state);
 
@@ -24,6 +31,7 @@ export default function Contests() {
   const hitWeeks = weeks.filter((w) => w.n >= weeklyContests).length;
 
   const rated = state.contests.filter((c) => c.platform === platform && typeof c.rating === "number").sort((a, b) => a.date.localeCompare(b.date));
+  const handlesSet = SITES.some((s) => state.settings.handles[s.id]);
   const platformsUsed = [...new Set(state.contests.map((c) => c.platform))];
   const avgSolve = state.contests.length ? state.contests.reduce((a, c) => a + (c.total ? c.solved / c.total : 0), 0) / state.contests.length : 0;
 
@@ -63,6 +71,27 @@ export default function Contests() {
 
       <div className="grid-2">
         <section className="panel">
+          <div className="panel-head">
+            <h2>Your ratings</h2>
+            {handlesSet && <button type="button" className="btn sm" disabled={data.loading} onClick={() => void data.refresh()}>{data.loading ? "Fetching…" : "Refresh"}</button>}
+          </div>
+          {!handlesSet ? (
+            <div className="empty">Add your Codeforces and AtCoder handles in <a href={url("settings")}>Settings</a> to pull in your ratings automatically. LeetCode has no official API, so log those contests below.</div>
+          ) : (
+            <div className="stack">
+              {SITES.filter((s) => state.settings.handles[s.id]).map(({ id, site }) => (
+                <SiteRating key={id} site={site} handle={state.settings.handles[id]} points={data.ratings[site]?.points ?? []} error={data.errors[site]} />
+              ))}
+            </div>
+          )}
+        </section>
+        <UpcomingPanel list={data.upcoming} />
+      </div>
+
+      <UpsolvePanel />
+
+      <div className="grid-2">
+        <section className="panel">
           <h2>Log a contest</h2>
           <form
             className="stack"
@@ -89,8 +118,13 @@ export default function Contests() {
                 note: String(f.get("note") || "").trim() || undefined,
               };
               dispatch({ type: "addContest", contest: c });
+              // Whatever you didn't solve goes straight into the upsolve queue.
+              const missed = f.get("queue") ? total - solved : 0;
+              for (let i = solved + 1; i <= total; i++) {
+                if (missed) dispatch({ type: "addUpsolve", upsolve: { platform: c.platform, contest: c.name, problem: `Problem ${i}` } });
+              }
               e.currentTarget.reset();
-              toast("Contest logged");
+              toast(missed ? `Contest logged, ${missed} added to your upsolve queue` : "Contest logged");
             }}
           >
             <div className="form-grid">
@@ -105,6 +139,10 @@ export default function Contests() {
               <div className="field"><label htmlFor="c-rating">Rating after</label><input type="number" id="c-rating" name="rating" placeholder="optional" /></div>
               <div className="field"><label htmlFor="c-up">Upsolved</label><input type="number" id="c-up" name="upsolved" min={0} placeholder="later" /></div>
             </div>
+            <label className="check-row">
+              <input type="checkbox" className="check" name="queue" defaultChecked />
+              <span>Add the problems I missed to the upsolve queue</span>
+            </label>
             <div className="field"><label htmlFor="c-note">What went wrong or right</label><textarea id="c-note" name="note" placeholder="Q3 was a sliding window; I spent 30 min on a DP idea first." /></div>
             <div><button className="btn primary" type="submit">Log contest</button></div>
           </form>
@@ -112,7 +150,7 @@ export default function Contests() {
 
         <section className="panel">
           <div className="panel-head">
-            <h2>Rating</h2>
+            <h2>Logged rating</h2>
             <select id="rating-platform" value={platform} onChange={(e) => setPlatform(e.target.value)} style={{ width: "auto" }} aria-label="Platform">
               {(platformsUsed.length ? platformsUsed : PLATFORMS).map((p) => <option key={p}>{p}</option>)}
             </select>
@@ -182,5 +220,124 @@ export default function Contests() {
         )}
       </section>
     </div>
+  );
+}
+
+function SiteRating({ site, handle, points, error }: { site: Site; handle: string; points: { date: string; rating: number }[]; error?: string }) {
+  const last = points[points.length - 1];
+  const best = points.length ? Math.max(...points.map((p) => p.rating)) : 0;
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <div className="panel-head">
+        <span className="row" style={{ gap: 8 }}>
+          <span className="site-tag" data-site={site}>{site}</span>
+          <span className="small muted">{handle}</span>
+        </span>
+        {last && <span className="row" style={{ gap: 10 }}><b className="rating-now">{last.rating}</b><span className="small muted num">best {best} · {points.length} contests</span></span>}
+      </div>
+      {error && <div className="small" style={{ color: "var(--bad)" }}>{error}</div>}
+      {points.length >= 2 ? <LineChart points={points.slice(-40).map((p) => ({ x: p.date, y: p.rating }))} label={`${site} rating`} /> : !error && <div className="small muted">No rated contests found yet.</div>}
+    </div>
+  );
+}
+
+function untilLabel(ms: number) {
+  const h = Math.round(ms / 3_600_000);
+  if (h < 1) return "under an hour";
+  if (h < 48) return `in ${h} hour${h === 1 ? "" : "s"}`;
+  return `in ${Math.round(h / 24)} days`;
+}
+
+function UpcomingPanel({ list }: { list: Upcoming[] }) {
+  const now = useNow(true, 60000);
+  const shown = list.slice(0, 10);
+  return (
+    <section className="panel">
+      <div className="panel-head"><h2>Upcoming</h2><span className="muted small">times are local · reminders in Settings</span></div>
+      {shown.length === 0 ? (
+        <div className="empty">No contests found. Check back when you're online.</div>
+      ) : (
+        <div>
+          {shown.map((c) => (
+            <div className="contest-row" key={c.id}>
+              <span className="site-tag" data-site={c.site}>{c.site}</span>
+              <div style={{ minWidth: 0 }}>
+                <a href={c.url} target="_blank" rel="noreferrer">{c.name}{c.estimated ? "" : " ↗"}</a>
+                <div className="small muted">
+                  {new Date(c.start).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  {c.estimated && " · usual slot, not confirmed"}
+                </div>
+              </div>
+              <span className="small muted num" style={{ whiteSpace: "nowrap" }}>{untilLabel(c.start - now)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function UpsolvePanel() {
+  const { state, dispatch } = useStore();
+  const toast = useToast();
+  useAllNotes();
+  const [showDone, setShowDone] = useState(false);
+  const open = state.upsolves.filter((u) => !u.doneOn);
+  const done = state.upsolves.filter((u) => u.doneOn);
+
+  const openNote = (u: Upsolve) => {
+    const existing = u.noteId ? getNote(u.noteId) : undefined;
+    if (existing && !existing.deletedAt) return navigate(`notes/${existing.id}`);
+    const note = createNote({ title: `${u.contest}: ${u.problem}`, folder: "Contests", tags: ["upsolve"], doc: templateDoc("upsolve") });
+    dispatch({ type: "patchUpsolve", id: u.id, patch: { noteId: note.id } });
+    navigate(`notes/${note.id}`);
+  };
+
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Upsolve queue</h2>
+        <span className="muted small">{open.length} to go{done.length ? ` · ${done.length} done` : ""}</span>
+      </div>
+      <form
+        className="form-grid"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const problem = String(f.get("problem")).trim();
+          if (!problem) return;
+          dispatch({ type: "addUpsolve", upsolve: { platform: String(f.get("platform")), contest: String(f.get("contest")).trim() || "Contest", problem, link: safeLink(String(f.get("link") ?? "").trim()) } });
+          e.currentTarget.reset();
+          toast("Added to the queue");
+        }}
+      >
+        <div className="field"><label htmlFor="u-plat">Site</label><select id="u-plat" name="platform">{PLATFORMS.map((p) => <option key={p}>{p}</option>)}</select></div>
+        <div className="field"><label htmlFor="u-contest">Contest</label><input type="text" id="u-contest" name="contest" placeholder="Weekly Contest 470" /></div>
+        <div className="field"><label htmlFor="u-problem">Problem</label><input type="text" id="u-problem" name="problem" placeholder="Q3 · Min Cost Path" required /></div>
+        <div className="field"><label htmlFor="u-link">Link</label><input type="url" id="u-link" name="link" placeholder="https://…" /></div>
+        <div><button type="submit" className="btn sm">Add</button></div>
+      </form>
+      {open.length === 0 ? (
+        <div className="empty">Nothing to upsolve. Problems you miss in a contest land here.</div>
+      ) : (
+        <div className="list">
+          {open.map((u) => (
+            <div className="li" key={u.id}>
+              <div style={{ minWidth: 0 }}>
+                {u.link ? <a href={u.link} target="_blank" rel="noreferrer">{u.problem} ↗</a> : <span>{u.problem}</span>}
+                <div className="sub">{u.platform} · {u.contest} · added {fmt(u.added)}</div>
+              </div>
+              <div className="row" style={{ gap: 4 }}>
+                <button type="button" className="btn sm" onClick={() => openNote(u)}>{u.noteId ? "Open note" : "Upsolve note"}</button>
+                <button type="button" className="btn primary sm" onClick={() => { dispatch({ type: "patchUpsolve", id: u.id, patch: { doneOn: today() } }); toast("Upsolved"); }}>Done</button>
+                <button type="button" className="icon-btn" aria-label={`Remove ${u.problem}`} onClick={() => dispatch({ type: "deleteUpsolve", id: u.id })}>×</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {done.length > 0 && <div><button type="button" className="link-btn small" onClick={() => setShowDone((v) => !v)}>{showDone ? "Hide finished" : "Show finished"}</button></div>}
+      {showDone && <ul className="plain">{done.map((u) => <li key={u.id}>{u.problem} <span className="muted small">· {u.contest} · {fmt(u.doneOn!)}</span>{u.noteId && <> · <a href={url(`notes/${u.noteId}`)}>note</a></>}</li>)}</ul>}
+    </section>
   );
 }

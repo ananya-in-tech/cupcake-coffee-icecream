@@ -22,14 +22,21 @@ import Revision from "./pages/Revision";
 import Contests from "./pages/Contests";
 import Journal from "./pages/Journal";
 import Settings from "./pages/Settings";
+import Notes from "./pages/Notes";
+import Analytics from "./pages/Analytics";
+import NotesPanel from "./components/NotesPanel";
 import Landing from "./pages/Landing";
 import Developer from "./pages/Developer";
 import { SyncProvider } from "./sync/SyncProvider";
-import { SyncLine } from "./components/SyncStatus";
+import { SyncButton, SyncLine } from "./components/SyncStatus";
+import CommandPalette from "./components/CommandPalette";
+import Reminders from "./components/Reminders";
 import { MusicProvider, useMusic } from "./components/Music";
 
 const PAGE_SCENE: Record<string, SceneName> = {
   dashboard: "canyon",
+  analytics: "canyon",
+  notes: "koi",
   sheet: "temple",
   contests: "temple",
   focus: "village",
@@ -75,9 +82,13 @@ function Shell() {
 
   if (page === "welcome") return <Landing />;
   if (page === "developer") return <Developer />;
+  const [, noteId, noteMode] = page.split("/");
+  if (head === "notes" && noteMode === "focus") return <><Notes noteId={noteId} focus /><NotesPanel /></>;
 
   let content;
   if (sheet) content = <SheetView key={sheet.id} sheet={sheet} />;
+  else if (head === "notes") content = <Notes noteId={noteId} />;
+  else if (head === "analytics") content = <Analytics />;
   else if (head === "revise") content = <Revision />;
   else if (head === "contests") content = <Contests />;
   else if (head === "journal") content = <Journal />;
@@ -85,9 +96,11 @@ function Shell() {
   else if (head === "focus") content = <Focus />;
   else content = <Dashboard />;
 
-  const cur = (r: string) => (page === r ? "page" : undefined);
+  const cur = (r: string) => (page === r || page.startsWith(r + "/") ? "page" : undefined);
   const links = [
     { href: "dashboard", label: "Dashboard" },
+    { href: "notes", label: "Notes" },
+    { href: "analytics", label: "Analytics" },
     { href: "focus", label: "Focus timer" },
     { href: "revise", label: "Revision", badge: due },
     { href: "contests", label: "Contests" },
@@ -135,6 +148,7 @@ function Shell() {
         </nav>
         <div className="side-foot">
           <SyncLine />
+          <SyncButton />
           <a href={url("welcome")}>About Cupcake Coffee Icecream</a>
         </div>
       </aside>
@@ -144,9 +158,11 @@ function Shell() {
 
       <main className={music.docked ? "with-dock" : undefined}>
         <div className="scene-strip" key={scene} aria-hidden="true"><PixelScene scene={scene} kind="strip" /></div>
+        <Reminders />
         {content}
-        {head !== "settings" && <AppFooter />}
+        {head !== "settings" && head !== "notes" && <AppFooter />}
       </main>
+      <NotesPanel />
     </div>
   );
 }
@@ -179,6 +195,7 @@ export default function App() {
           <MusicProvider>
             <Shell />
             <MiniTimer />
+            <CommandPalette />
           </MusicProvider>
         </ToastProvider>
       </SyncProvider>

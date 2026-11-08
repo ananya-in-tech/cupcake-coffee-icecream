@@ -5,13 +5,63 @@ export type Confidence = 1 | 2 | 3;
 export type Status = "todo" | "learning" | "done";
 export type StudyArea = Area | "contest";
 
-/** Spaced-repetition fields shared by sheet items and your own problems. */
+/** How a review went. Sets the next due date through SM-2 (see srs.ts). */
+export type Grade = "again" | "hard" | "good" | "easy";
+export type MistakeTag = "off-by-one" | "edge-case" | "wrong-pattern" | "too-slow";
+
+export interface MistakeEntry {
+  tag: MistakeTag;
+  on: string;
+}
+
+/** Spaced-repetition fields shared by sheet items, your own problems and flashcards. */
 export interface Review {
   conf?: Confidence;
   stage?: number;
   /** Next revision date, or null once it no longer needs revising. */
   next?: string | null;
   reviews?: string[];
+  /** SM-2 ease factor, 1.3 or higher. */
+  ease?: number;
+  /** Days between the last review and the next one. */
+  interval?: number;
+  /** Successful reviews in a row. */
+  reps?: number;
+  /** Times this was forgotten (rated Again). */
+  lapses?: number;
+  mistakes?: MistakeEntry[];
+  /** Recall-before-reveal results: how often the one-line approach was right. */
+  recall?: { right: number; wrong: number };
+}
+
+/** A card made from a toggle or callout in a note. */
+export interface Flashcard extends Review {
+  id: string;
+  noteId: string;
+  /** Stable hash of the source block, so making cards again doesn't duplicate them. */
+  source: string;
+  front: string;
+  back: string;
+  created: string;
+}
+
+/** A contest problem you didn't finish, waiting to be upsolved. */
+export interface Upsolve {
+  id: string;
+  platform: string;
+  contest: string;
+  problem: string;
+  link?: string;
+  added: string;
+  doneOn?: string;
+  noteId?: string;
+}
+
+/** Your accounts on contest sites. */
+export interface Handles {
+  codeforces: string;
+  leetcode: string;
+  atcoder: string;
 }
 
 export interface ItemProgress extends Review {
@@ -49,6 +99,11 @@ export interface Contest {
 export interface DayLog {
   minutes: Partial<Record<StudyArea, number>>;
   note?: string;
+  /** 1 (drained) to 5 (great). */
+  energy?: number;
+  mood?: number;
+  /** Notes edited that day, for activity and streaks. */
+  notes?: string[];
 }
 
 /** What a stretch of focused time was spent on: an area, optionally narrowed to a sheet and one of its categories. */
@@ -98,6 +153,16 @@ export interface Settings {
   miniTimer: boolean;
   /** Open the mini timer in its own always-on-top window when a session starts, where the browser allows it. */
   miniTimerOnTop: boolean;
+  /** Starting a focus session opens the notes for that topic in focus mode. */
+  focusOpensNotes: boolean;
+  /** Folders with no notes in them yet. */
+  noteFolders: string[];
+  handles: Handles;
+  /** Address of the small proxy that fetches contest data browsers can't reach directly. */
+  proxyUrl: string;
+  remindRevisions: boolean;
+  remindContests: boolean;
+  remindStreak: boolean;
 }
 
 export interface State {
@@ -109,4 +174,6 @@ export interface State {
   days: Record<string, DayLog>;
   sessions: FocusSession[];
   timer: RunningTimer | null;
+  cards: Flashcard[];
+  upsolves: Upsolve[];
 }

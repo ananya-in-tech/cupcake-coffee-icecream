@@ -8,6 +8,17 @@ const BASE = "/cupcake-coffee-icecream/";
 const sheets = new Set(["dsa", "os", "dbms", "cn", "oop", "sd"]);
 const has = (id: string) => sheets.has(id);
 
+describe("notes addresses", () => {
+  it("keeps a single note's address", () => {
+    assert.equal(resolveRoute("notes", true, has), "notes");
+    assert.equal(resolveRoute("notes/abc123", true, has), "notes/abc123");
+  });
+  it("opens focus mode from its own address", () => {
+    assert.equal(resolveRoute("notes/abc123/focus", true, has), "notes/abc123/focus");
+    assert.equal(resolveRoute("notes/abc123/other", true, has), "notes/abc123");
+  });
+});
+
 describe("urls without a #", () => {
   it("builds real paths under the site base", () => {
     assert.equal(urlFor("dashboard", BASE), "/cupcake-coffee-icecream/dashboard");

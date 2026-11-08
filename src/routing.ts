@@ -1,6 +1,6 @@
 /** Pure routing rules, with no browser or build-tool dependencies, so they can be tested directly. */
 
-export const PAGES = ["welcome", "dashboard", "focus", "revise", "contests", "journal", "settings", "developer"] as const;
+export const PAGES = ["welcome", "dashboard", "notes", "analytics", "focus", "revise", "contests", "journal", "settings", "developer"] as const;
 
 export const normalizeBase = (base: string) => (base.endsWith("/") ? base : base + "/");
 
@@ -20,9 +20,11 @@ export function routeFromPath(pathname: string, base: string): string {
  * Which page to show for an address, which is also the address to settle on:
  * the site root goes to the landing page for new visitors and the dashboard once you've started;
  * an unknown address goes to the landing page; a topic list that doesn't exist goes to the dashboard.
+ * A single note keeps its address ("notes/<id>"), and "notes/<id>/focus" opens it full screen.
  */
 export function resolveRoute(route: string, onboarded: boolean, hasSheet: (id: string) => boolean): string {
-  const [head, arg] = route.split("/");
+  const [head, arg, mode] = route.split("/");
+  if (head === "notes" && arg) return mode === "focus" ? `notes/${arg}/focus` : `notes/${arg}`;
   if ((PAGES as readonly string[]).includes(head)) return head;
   if (head === "sheet") return arg && hasSheet(arg) ? `sheet/${arg}` : "dashboard";
   return head === "" ? (onboarded ? "dashboard" : "welcome") : "welcome";

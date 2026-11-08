@@ -1,7 +1,7 @@
 import { SHEETS, isProblem, lookupItem, type Sheet } from "../data";
 import { addDays, today, weekStart } from "./dates";
 import { trackedByDate } from "./focus";
-import type { State } from "./types";
+import type { Flashcard, State } from "./types";
 
 export interface SolvedEntry {
   key: string;
@@ -45,6 +45,7 @@ export function reviewsByDate(state: State): Map<string, number> {
   const add = (d: string) => map.set(d, (map.get(d) ?? 0) + 1);
   Object.values(state.progress).forEach((p) => p.reviews?.forEach(add));
   state.custom.forEach((c) => c.reviews?.forEach(add));
+  state.cards.forEach((c) => c.reviews?.forEach(add));
   return map;
 }
 
@@ -55,6 +56,8 @@ export interface DaySummary {
   reviews: number;
   minutes: number;
   contests: number;
+  /** Notes edited. */
+  notes: number;
 }
 
 export function daySummaries(state: State): Map<string, DaySummary> {
@@ -75,12 +78,13 @@ export function daySummaries(state: State): Map<string, DaySummary> {
       // Timer sessions plus any time typed into the journal by hand.
       minutes: sum(state.days[date]?.minutes ?? {}) + sum(tracked.get(date) ?? {}),
       contests: state.contests.filter((c) => c.date === date).length,
+      notes: state.days[date]?.notes?.length ?? 0,
     });
   });
   return out;
 }
 
-const isActive = (d?: DaySummary) => !!d && d.solved + d.topics + d.reviews + d.contests > 0 || (!!d && d.minutes > 0);
+const isActive = (d?: DaySummary) => !!d && d.solved + d.topics + d.reviews + d.contests + d.notes > 0 || (!!d && d.minutes > 0);
 
 function runs(dates: Set<string>) {
   const t = today();
@@ -123,6 +127,10 @@ export interface DueReview {
   stage: number;
   conf: number;
   link?: string;
+  /** Set for flashcards made from notes. */
+  card?: Flashcard;
+  /** The sheet item, so its notes can be shown. */
+  itemId?: string;
 }
 
 export function reviewQueue(state: State): DueReview[] {
@@ -142,11 +150,16 @@ export function reviewQueue(state: State): DueReview[] {
       stage: p.stage ?? 0,
       conf: p.conf ?? 2,
       link: p.link,
+      itemId: id,
     });
   }
   for (const c of state.custom) {
     if (!c.next) continue;
     out.push({ key: "custom:" + c.id, title: c.name, where: c.platform + " · " + c.topic, diff: c.diff, next: c.next, solvedOn: c.date, stage: c.stage ?? 0, conf: c.conf ?? 2, link: c.link });
+  }
+  for (const c of state.cards) {
+    if (!c.next) continue;
+    out.push({ key: "card:" + c.id, title: c.front, where: "Flashcard", next: c.next, solvedOn: c.created, stage: c.stage ?? 0, conf: c.conf ?? 2, card: c });
   }
   return out.sort((a, b) => a.next.localeCompare(b.next));
 }

@@ -2,12 +2,10 @@ import { createContext, useContext, useEffect, useReducer, type ReactNode } from
 import { migrateItemId } from "../data";
 import { addDays, today, ymd } from "./dates";
 import { safeLink } from "./links";
-import type { Confidence, Contest, CustomProblem, DayLog, FocusSession, FocusTag, ItemProgress, Review, RunningTimer, Settings, State, Status } from "./types";
+import { firstReview, gradeReview } from "./srs";
+import type { Confidence, Contest, CustomProblem, DayLog, Flashcard, FocusSession, FocusTag, Grade, ItemProgress, MistakeTag, Review, RunningTimer, Settings, State, Status, Upsolve } from "./types";
 
 const STORAGE_KEY = "prep-ledger:v1";
-
-/** Days until the next revision, by confidence. Cumulatively that is day 2, 7 and 21 for a shaky solve. */
-export const REVIEW_GAPS: Record<Confidence, number[]> = { 1: [2, 5, 14], 2: [7, 14], 3: [] };
 
 export const defaultState = (): State => ({
   version: 1,
@@ -24,6 +22,13 @@ export const defaultState = (): State => ({
     musicWithTimer: true,
     miniTimer: true,
     miniTimerOnTop: false,
+    focusOpensNotes: false,
+    noteFolders: [],
+    handles: { codeforces: "", leetcode: "", atcoder: "" },
+    proxyUrl: "",
+    remindRevisions: true,
+    remindContests: true,
+    remindStreak: true,
   },
   progress: {},
   custom: [],
@@ -31,6 +36,8 @@ export const defaultState = (): State => ({
   days: {},
   sessions: [],
   timer: null,
+  cards: [],
+  upsolves: [],
 });
 
 /** Milliseconds of focused (unpaused) time on a running timer. */
@@ -48,17 +55,23 @@ function finishTimer(state: State, note?: string): State {
   return { ...state, timer: null, sessions: [...state.sessions, session] };
 }
 
-export function schedule(from: string, conf: Confidence, stage = 0): Review {
-  const gaps = REVIEW_GAPS[conf];
-  return { conf, stage, next: stage < gaps.length ? addDays(from, gaps[stage]) : null };
-}
+/** The first revision after solving: how it went sets the gap, then SM-2 takes over. */
+export const schedule = (from: string, conf: Confidence): Review => firstReview(from, conf);
 
 export type Action =
   | { type: "toggleProblem"; id: string }
   | { type: "setStatus"; id: string; status: Status }
   | { type: "setConf"; id: string; conf: Confidence }
   | { type: "patchItem"; id: string; patch: Partial<ItemProgress> }
-  | { type: "review"; key: string; result: "good" | "again" }
+  | { type: "review"; key: string; grade: Grade; recalled?: boolean }
+  | { type: "dueNow"; key: string }
+  | { type: "toggleMistake"; key: string; tag: MistakeTag }
+  | { type: "upsertCards"; cards: Flashcard[] }
+  | { type: "deleteCard"; id: string }
+  | { type: "addUpsolve"; upsolve: Omit<Upsolve, "id" | "added"> }
+  | { type: "patchUpsolve"; id: string; patch: Partial<Upsolve> }
+  | { type: "deleteUpsolve"; id: string }
+  | { type: "noteEdited"; id: string; date: string }
   | { type: "addCustom"; problem: Omit<CustomProblem, "id" | "stage" | "next"> & { conf: Confidence } }
   | { type: "deleteCustom"; id: string }
   | { type: "addContest"; contest: Omit<Contest, "id"> }
@@ -81,7 +94,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 function withItem(state: State, id: string, fn: (p: ItemProgress) => ItemProgress | null): State {
   const progress = { ...state.progress };
   const next = fn(progress[id] ?? { status: "todo" });
-  if (next === null || (next.status === "todo" && !next.note && !next.starred && !next.link)) delete progress[id];
+  if (next === null || (next.status === "todo" && !next.note && !next.starred && !next.link && !next.mistakes?.length)) delete progress[id];
   else progress[id] = next;
   return { ...state, progress };
 }
@@ -91,8 +104,17 @@ function markDone(p: ItemProgress, conf: Confidence = p.conf ?? 2): ItemProgress
   return { ...p, status: "done", doneOn: p.doneOn && p.status === "done" ? p.doneOn : t, ...schedule(t, conf) };
 }
 function clearDone(p: ItemProgress): ItemProgress {
-  const { doneOn: _d, conf: _c, stage: _s, next: _n, reviews: _r, ...rest } = p;
+  const { doneOn: _d, conf: _c, stage: _s, next: _n, reviews: _r, ease: _e, interval: _i, reps: _p, lapses: _l, recall: _a, ...rest } = p;
   return { ...rest, status: "todo" };
+}
+
+/** Applies a change to whatever a review key points at: "item:<id>", "custom:<id>" or "card:<id>". */
+function withReview(state: State, key: string, fn: <T extends Review>(r: T) => T): State {
+  const at = key.indexOf(":");
+  const [kind, id] = [key.slice(0, at), key.slice(at + 1)];
+  if (kind === "item") return withItem(state, id, fn);
+  if (kind === "card") return { ...state, cards: state.cards.map((c) => (c.id === id ? fn(c) : c)) };
+  return { ...state, custom: state.custom.map((c) => (c.id === id ? fn(c) : c)) };
 }
 
 export function reducer(state: State, a: Action): State {
@@ -110,18 +132,46 @@ export function reducer(state: State, a: Action): State {
     case "patchItem":
       return withItem(state, a.id, (p) => ({ ...p, ...a.patch }));
     case "review": {
-      const [kind, id] = [a.key.slice(0, a.key.indexOf(":")), a.key.slice(a.key.indexOf(":") + 1)];
       const t = today();
-      const apply = <T extends Review>(r: T): T => {
-        const reviews = [...(r.reviews ?? []), t];
-        if (a.result === "again") return { ...r, reviews, ...schedule(t, 1, 0) };
-        const conf = r.conf ?? 2;
-        const stage = (r.stage ?? 0) + 1;
-        const gaps = REVIEW_GAPS[conf];
-        return { ...r, reviews, stage, next: stage < gaps.length ? addDays(t, gaps[stage]) : null };
-      };
-      if (kind === "item") return withItem(state, id, apply);
-      return { ...state, custom: state.custom.map((c) => (c.id === id ? apply(c) : c)) };
+      const { grade, recalled } = a;
+      return withReview(state, a.key, (r) => {
+        const graded = gradeReview(r, grade, t);
+        if (recalled === undefined) return graded;
+        const was = r.recall ?? { right: 0, wrong: 0 };
+        return { ...graded, recall: recalled ? { ...was, right: was.right + 1 } : { ...was, wrong: was.wrong + 1 } };
+      });
+    }
+    case "dueNow":
+      return withReview(state, a.key, (r) => ({ ...r, next: today() }));
+    case "toggleMistake": {
+      const t = today();
+      const { tag } = a;
+      return withReview(state, a.key, (r) => {
+        const list = r.mistakes ?? [];
+        const mistakes = list.some((m) => m.tag === tag) ? list.filter((m) => m.tag !== tag) : [...list, { tag, on: t }];
+        return { ...r, mistakes };
+      });
+    }
+    case "upsertCards": {
+      const bySource = new Map(state.cards.map((c) => [c.noteId + c.source, c]));
+      a.cards.forEach((c) => {
+        const old = bySource.get(c.noteId + c.source);
+        bySource.set(c.noteId + c.source, old ? { ...old, front: c.front, back: c.back } : c);
+      });
+      return { ...state, cards: [...bySource.values()] };
+    }
+    case "deleteCard":
+      return { ...state, cards: state.cards.filter((c) => c.id !== a.id) };
+    case "addUpsolve":
+      return { ...state, upsolves: [...state.upsolves, { ...a.upsolve, id: uid(), added: today() }] };
+    case "patchUpsolve":
+      return { ...state, upsolves: state.upsolves.map((u) => (u.id === a.id ? { ...u, ...a.patch } : u)) };
+    case "deleteUpsolve":
+      return { ...state, upsolves: state.upsolves.filter((u) => u.id !== a.id) };
+    case "noteEdited": {
+      const day = state.days[a.date] ?? { minutes: {} };
+      if (day.notes?.includes(a.id)) return state;
+      return { ...state, days: { ...state.days, [a.date]: { ...day, notes: [...(day.notes ?? []), a.id] } } };
     }
     case "addCustom":
       return { ...state, custom: [...state.custom, { ...a.problem, id: uid(), ...schedule(a.problem.date, a.problem.conf) }] };
@@ -193,13 +243,22 @@ export function normalize(raw: unknown): State {
   const used = hasData({ progress, sessions, contests: Array.isArray(r.contests) ? r.contests : [], custom, days: {} });
   return {
     version: 1,
-    settings: { ...base.settings, ...(r.settings ?? {}), onboarded: r.settings?.onboarded ?? used },
+    settings: {
+      ...base.settings,
+      ...(r.settings ?? {}),
+      handles: { ...base.settings.handles, ...(r.settings?.handles ?? {}) },
+      noteFolders: Array.isArray(r.settings?.noteFolders) ? r.settings.noteFolders.filter((f) => typeof f === "string") : [],
+      proxyUrl: safeLink(r.settings?.proxyUrl) ?? "",
+      onboarded: r.settings?.onboarded ?? used,
+    },
     progress,
     custom,
     contests: Array.isArray(r.contests) ? r.contests : [],
     days: r.days && typeof r.days === "object" ? r.days : {},
     sessions,
     timer,
+    cards: (Array.isArray(r.cards) ? r.cards : []).filter((c) => c && typeof c === "object" && typeof c.id === "string"),
+    upsolves: (Array.isArray(r.upsolves) ? r.upsolves : []).filter((u) => u && typeof u === "object").map(withSafeLink),
   };
 }
 
