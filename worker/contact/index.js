@@ -34,20 +34,22 @@ export default {
     await caches.default.put(key, new Response("1", { headers: { "cache-control": `max-age=${RATE_WINDOW}` } }));
 
     const m = checked.message;
-    if (!env.CONTACT_INBOX) return json(503, { error: "The contact form isn't set up yet. Email contact@ananya-in-tech.me" }, allow);
+    // One verified destination, or several separated by commas.
+    const inboxes = (env.CONTACT_INBOX ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (!inboxes.length) return json(503, { error: "The contact form isn't set up yet. Try again later" }, allow);
     try {
       await env.EMAIL.send({
         from: { email: FROM, name: "CCI" },
-        to: env.CONTACT_INBOX,
-        // The visitor's address when they give one; otherwise the public address, never the private inbox.
-        replyTo: m.replyTo || env.PUBLIC_REPLY_TO || undefined,
+        to: inboxes.length === 1 ? inboxes[0] : inboxes,
+        // Every message has the visitor's email, so replying goes straight to them.
+        replyTo: m.replyTo,
         subject: m.subject,
         text: m.text,
       });
     } catch (e) {
       // The reason appears in `wrangler tail`, never to the visitor.
       console.error("send failed", e?.code ?? "", e?.message ?? e);
-      return json(502, { error: "The message couldn't be sent. Try again, or email contact@ananya-in-tech.me" }, allow);
+      return json(502, { error: "The message couldn't be sent. Try again in a minute" }, allow);
     }
     return json(200, { ok: true }, allow);
   },

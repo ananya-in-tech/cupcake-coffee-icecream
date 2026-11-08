@@ -5,7 +5,7 @@ import { ContactForm } from "../components/Hello";
 import { useEntry } from "../components/useEntry";
 import { PixelMark } from "../components/ui";
 import { SHEETS, sheetById } from "../data";
-import { CONTACT_URL, DEV_EMAIL } from "../contact";
+import { DEV_EMAIL } from "../contact";
 
 const REPO = "https://github.com/ananya-in-tech/cupcake-coffee-icecream";
 const dsa = sheetById("dsa")!;
@@ -13,7 +13,7 @@ const problems = dsa.items.filter((i) => i.diff).length;
 const topics = SHEETS.filter((s) => s.id !== "dsa").reduce((a, s) => a + s.items.length, 0);
 
 const HELP = [
-  { icon: "mail", title: "Email", body: "Questions, ideas or just a hello. I read every message.", link: DEV_EMAIL, href: `mailto:${DEV_EMAIL}` },
+  { icon: "mail", title: "Email", body: "Questions, ideas or just a hello. Use the form above and I'll reply by email.", link: DEV_EMAIL, href: "#contact" },
   { icon: "code", title: "Source code", body: "Read how it's built, star it, or suggest a change on GitHub.", link: "ananya-in-tech on GitHub", href: REPO },
   { icon: "bug", title: "Report a bug", body: "Something broken or a topic missing? Open an issue with the template.", link: "Open an issue", href: `${REPO}/issues/new/choose` },
 ] as const;
@@ -38,7 +38,7 @@ export default function Developer() {
         <section className="dev-touch">
           <div className="dev-touch-copy">
             <h2 className="lp-h2">Start your prep<br /><em>with a hello</em></h2>
-            <p className="muted">Tell me what's working, what's missing, or which topic you'd like next. {CONTACT_URL ? "Messages come straight to my inbox, and I read every one." : "Messages open in your own email app, so you see exactly what gets sent."}</p>
+            <p className="muted">Tell me what's working, what's missing, or which topic you'd like next. Messages come straight to my inbox, and I read every one.</p>
             <div className="dev-proof">
               <span className="brand-mark" aria-hidden="true"><PixelMark /></span>
               <div>
@@ -57,7 +57,20 @@ export default function Developer() {
           <p className="muted">Reach out any time. Pick whichever way suits you.</p>
           <div className="lp-grid">
             {HELP.map((h) => (
-              <a key={h.title} className="dev-card" href={h.href} target={h.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
+              <a
+                key={h.title}
+                className="dev-card"
+                href={h.href}
+                target={h.href.startsWith("http") ? "_blank" : undefined}
+                rel="noreferrer"
+                onClick={(e) => {
+                  if (!h.href.startsWith("#")) return;
+                  // Same page: go to the form instead of reloading the page.
+                  e.preventDefault();
+                  document.getElementById("contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  window.setTimeout(() => document.getElementById("c-name")?.focus({ preventScroll: true }), 400);
+                }}
+              >
                 <span className="dev-card-icon" aria-hidden="true">{ICONS[h.icon]}</span>
                 <h3>{h.title}</h3>
                 <p>{h.body}</p>

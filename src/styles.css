@@ -566,7 +566,7 @@ main.with-dock { padding-bottom: 230px; }
 .settings-group.danger .settings-group-head .label { color: var(--bad); }
 .settings-group.danger .panel { box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--bad), 0 var(--px) 0 0 var(--bad), calc(-1 * var(--px)) 0 0 0 var(--bad), var(--px) 0 0 0 var(--bad), 4px 4px 0 var(--px) var(--shade); }
 
-/* ---------- Send a hello to the developer (opens the visitor's email app) ---------- */
+/* ---------- Send a hello to the developer (the footer box leads to the contact form) ---------- */
 .hello-pill { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 380px; padding: 4px 4px 4px 14px; border: var(--px) solid var(--line); border-radius: 999px; background: var(--sunken); transition: border-color 0.1s steps(2); }
 .hello-pill:focus-within { border-color: var(--accent); }
 .hello-pill input { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; padding: 6px 0; font-size: 14px; color: var(--ink); }
@@ -723,3 +723,5 @@ ul.plain { margin: 4px 0 0; padding-left: 18px; font-size: 14.5px; }
 .spotify-hit-main span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.req { color: var(--bad); font-weight: 600; }
+.contact-form [aria-invalid="true"] { box-shadow: inset 0 0 0 var(--px) var(--bad); }

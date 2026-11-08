@@ -4,9 +4,7 @@
   "compatibility_date": "2026-11-01",
   "vars": {
     // Sites allowed to send: the website, local development, and the Android app (https://localhost).
-    "ALLOWED_ORIGINS": "https://ananya-in-tech.me,https://ananya-in-tech.github.io,http://127.0.0.1:5173,https://localhost",
-    // The only address ever shown as Reply-To when a visitor leaves none. It's public on purpose.
-    "PUBLIC_REPLY_TO": "ananya.in.tech.19@gmail.com"
+    "ALLOWED_ORIGINS": "https://ananya-in-tech.me,https://ananya-in-tech.github.io,http://127.0.0.1:5173,https://localhost"
   },
   "send_email": [
     {
@@ -18,5 +16,5 @@
   // The inbox messages go to is a secret, so it stays out of this public repository. Set it once with:
   //   npx wrangler secret put CONTACT_INBOX --config worker/contact/wrangler.jsonc
   // It must be a verified destination in Cloudflare → Email → Email Routing → Destination addresses
-  // (the inbox contact@ananya-in-tech.me forwards to).
+  // (your inbox for messages to cci@ananya-in-tech.me).
 }

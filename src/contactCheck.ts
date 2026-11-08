@@ -21,26 +21,33 @@ export interface ContactInput {
   website?: string;
 }
 
+export type Field = "name" | "email" | "topic" | "message";
+
 export type Checked =
-  | { ok: false; error: string }
+  | { ok: false; error: string; field?: Field }
   | { ok: true; bot: boolean; message: { subject: string; text: string; replyTo: string } };
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
 /** Line breaks in a header could add headers of their own. */
 const oneLine = (s: string) => s.replace(/[\r\n\t]+/g, " ").trim();
+export const isTopic = (s: string): s is Topic => (TOPICS as readonly string[]).includes(s);
 
+/** Every field is required: name, email, what it's about, and the message. */
 export function checkMessage(raw: unknown): Checked {
   if (!raw || typeof raw !== "object") return { ok: false, error: "That message couldn't be read" };
   const r = raw as ContactInput;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
-  const message = str(r.message).trim();
   const name = oneLine(str(r.name));
   const email = oneLine(str(r.email));
-  const topic = (TOPICS as readonly string[]).includes(str(r.topic)) ? (str(r.topic) as Topic) : "Hello";
-  if (!message) return { ok: false, error: "Write a message first" };
-  if (message.length > LIMITS.message) return { ok: false, error: `Keep it under ${LIMITS.message} characters` };
-  if (name.length > LIMITS.name) return { ok: false, error: "That name is too long" };
-  if (email && (email.length > LIMITS.email || !EMAIL.test(email))) return { ok: false, error: "That email address doesn't look right" };
-  const text = [message, "", "—", `From: ${name || "(no name)"}`, `Reply to: ${email || "(no email given)"}`, `Topic: ${topic}`].join("\n");
+  const topic = str(r.topic);
+  const message = str(r.message).trim();
+  if (!name) return { ok: false, field: "name", error: "Enter your name" };
+  if (name.length > LIMITS.name) return { ok: false, field: "name", error: "That name is too long" };
+  if (!email) return { ok: false, field: "email", error: "Enter your email, so I can reply" };
+  if (email.length > LIMITS.email || !EMAIL.test(email)) return { ok: false, field: "email", error: "That email address doesn't look right" };
+  if (!isTopic(topic)) return { ok: false, field: "topic", error: "Choose what it's about" };
+  if (!message) return { ok: false, field: "message", error: "Write a message" };
+  if (message.length > LIMITS.message) return { ok: false, field: "message", error: `Keep it under ${LIMITS.message} characters` };
+  const text = [message, "", "—", `From: ${name}`, `Email: ${email}`, `About: ${topic}`].join("\n");
   return { ok: true, bot: str(r.website).trim() !== "", message: { subject: SUBJECTS[topic], text, replyTo: email } };
 }

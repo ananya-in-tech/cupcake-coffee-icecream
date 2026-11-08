@@ -66,16 +66,16 @@ Spotify's current rules for developer apps: the app owner needs Spotify Premium,
 
 ## Say hello
 
-Every footer (the landing page and the tracker pages) has a small **Send a hello** box. The **Meet the developer** page (`/developer`, in every menu and behind the person icon in the landing header) and **Settings → Contact** have a fuller form with a topic (hello, feedback, bug report, topic suggestion). Messages go to contact@ananya-in-tech.me. With the contact Worker set up, they're sent straight from the form; without it, the form opens the visitor's own email app with the message ready to send. Only what's typed in the form is sent, never progress data.
+Messages go to **cci@ananya-in-tech.me**. The **Meet the developer** page (`/developer`, in every menu and behind the person icon in the landing header) and **Settings → Contact** have a form with four required fields: name, email, what it's about (hello, feedback, bug report, topic suggestion) and the message. **Send** delivers it straight from the website or the Android app through the contact Worker below, with the visitor's email as Reply-To. The small **Send a hello** box in every footer carries what's typed into that form. Only what's typed in the form is sent, never progress data.
 
 ### The contact Worker (optional, free)
 
 [`worker/contact`](worker/contact) sends form messages through Cloudflare Email Routing to your own inbox. Emails to a verified Email Routing destination are free. It runs at `https://cci-contact.ananya19.workers.dev`.
 
-1. In Cloudflare → **Email → Email Routing → Destination addresses**, check the inbox that `contact@ananya-in-tech.me` forwards to is verified.
+1. In Cloudflare → **Email → Email Routing → Destination addresses**, check the inbox you want messages in is verified.
 2. Deploy it: `npx wrangler deploy --config worker/contact/wrangler.jsonc`.
-3. Store the inboxes as a secret, so they never appear in this public repository: `npx wrangler secret put CONTACT_INBOX --config worker/contact/wrangler.jsonc`, entering one or more verified addresses separated by commas. When a visitor leaves no email, Reply-To is the public address in `PUBLIC_REPLY_TO`.
-4. Put the Worker's address in `VITE_CONTACT_URL` in `.env.local` and as a repository variable (**Settings → Secrets and variables → Actions → Variables**), then rebuild.
+3. Store the inboxes as a secret, so they never appear in this public repository: `npx wrangler secret put CONTACT_INBOX --config worker/contact/wrangler.jsonc`, entering one or more verified addresses separated by commas (no spaces). Every message's Reply-To is the visitor's email, so pressing Reply answers them.
+4. The app sends to `https://cci-contact.ananya19.workers.dev` by default. To use another copy, put its address in `VITE_CONTACT_URL` in `.env.local` and as a repository variable (**Settings → Secrets and variables → Actions → Variables**), then rebuild.
 
 To see why a message failed, run `npx wrangler tail --config worker/contact/wrangler.jsonc` and send one.
 

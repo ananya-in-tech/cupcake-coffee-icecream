@@ -1,55 +1,57 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "./ui";
-import { CONTACT_URL, DEV_EMAIL, helloMailto, sendToDeveloper } from "../contact";
-import { SUBJECTS, TOPICS, type Topic } from "../contactCheck";
+import { DEV_EMAIL, saveDraft, sendToDeveloper, takeDraft } from "../contact";
+import { checkMessage, LIMITS, TOPICS, type Field, type Topic } from "../contactCheck";
+import { navigate } from "../router";
 
-/** The one-line "send a hello" box used in the footers. */
+/** The one-line "send a hello" box in the footers. It carries what you typed into the full contact form. */
 export function HelloPill({ label = "Send a hello to the developer" }: { label?: string }) {
   const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  const toast = useToast();
   return (
     <form
       className="hello-pill"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        if (!CONTACT_URL) {
-          window.location.href = helloMailto(msg);
-          toast("Opening your email app…");
-          setMsg("");
-          return;
-        }
-        if (!msg.trim()) return;
-        setBusy(true);
-        try {
-          await sendToDeveloper({ message: msg, topic: "Hello" });
-          toast("Sent. Thank you!");
-          setMsg("");
-        } catch (err) {
-          toast((err as Error).message);
-        } finally {
-          setBusy(false);
-        }
+        saveDraft(msg);
+        setMsg("");
+        navigate("developer");
+        // The form needs a moment to appear on the new page.
+        window.setTimeout(() => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
       }}
-      aria-busy={busy}
     >
       <input type="text" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={label} aria-label={label} maxLength={500} />
-      <button type="submit" aria-label="Send hello" title="Send hello"><WaveIcon /></button>
+      <button type="submit" aria-label="Continue to the contact form" title="Continue to the contact form"><WaveIcon /></button>
     </form>
   );
 }
 
-/** The fuller contact form on the Settings page. */
+const Req = () => <span className="req" aria-hidden="true"> *</span>;
+
+/** The contact form on Meet the developer and in Settings. Every field is required; it sends straight to the developer. */
 export function ContactForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [topic, setTopic] = useState<Topic>("Hello");
+  const [topic, setTopic] = useState<Topic | "">("");
   const [msg, setMsg] = useState("");
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ field?: Field; error: string } | null>(null);
   const toast = useToast();
-  const subjects = SUBJECTS;
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const topicRef = useRef<HTMLSelectElement>(null);
+  const msgRef = useRef<HTMLTextAreaElement>(null);
+  const refs: Record<Field, React.RefObject<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>> = { name: nameRef, email: emailRef, topic: topicRef, message: msgRef };
+
+  // A message started in the footer box.
+  useEffect(() => {
+    const draft = takeDraft();
+    if (draft) {
+      setMsg(draft);
+      window.setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 350);
+    }
+  }, []);
 
   const copy = async () => {
     try {
@@ -60,56 +62,73 @@ export function ContactForm() {
     }
   };
 
+  const invalid = (f: Field) => (problem?.field === f ? { "aria-invalid": true as const, "aria-describedby": "contact-problem" } : {});
+  const changed = () => {
+    setSentTo(null);
+    if (problem) setProblem(null);
+  };
+
   return (
     <form
+      id="contact"
       className="contact-form"
+      noValidate
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!CONTACT_URL) {
-          window.location.href = helloMailto(msg, name, subjects[topic]);
-          toast("Opening your email app…");
+        const input = { name, email, topic, message: msg, website };
+        // The same checks the server makes, so mistakes show before anything is sent.
+        const checked = checkMessage(input);
+        if (!checked.ok) {
+          setProblem({ field: checked.field, error: checked.error });
+          if (checked.field) refs[checked.field].current?.focus();
           return;
         }
         setBusy(true);
+        setProblem(null);
         try {
-          await sendToDeveloper({ name, email, topic, message: msg, website });
-          setSent(true);
+          await sendToDeveloper(input);
+          setSentTo(email.trim());
           setMsg("");
+          setTopic("");
           toast("Sent. Thank you!");
         } catch (err) {
-          toast((err as Error).message);
+          setProblem({ error: (err as Error).message });
         } finally {
           setBusy(false);
         }
       }}
     >
       <div className="form-grid">
-        <div className="field"><label htmlFor="c-name">Your name (optional)</label><input id="c-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="So I know who said hi" maxLength={80} /></div>
         <div className="field">
-          <label htmlFor="c-topic">About</label>
-          <select id="c-topic" value={topic} onChange={(e) => setTopic(e.target.value as Topic)}>
-            {TOPICS.map((s) => <option key={s}>{s}</option>)}
+          <label htmlFor="c-name">Your name<Req /></label>
+          <input ref={nameRef} id="c-name" type="text" required value={name} onChange={(e) => { setName(e.target.value); changed(); }} placeholder="So I know who said hi" maxLength={LIMITS.name} autoComplete="name" {...invalid("name")} />
+        </div>
+        <div className="field">
+          <label htmlFor="c-email">Your email<Req /></label>
+          <input ref={emailRef} id="c-email" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); changed(); }} placeholder="So I can reply" maxLength={LIMITS.email} autoComplete="email" {...invalid("email")} />
+        </div>
+        <div className="field">
+          <label htmlFor="c-topic">About<Req /></label>
+          <select ref={topicRef} id="c-topic" required value={topic} onChange={(e) => { setTopic(e.target.value as Topic); changed(); }} {...invalid("topic")}>
+            <option value="" disabled>Choose a topic</option>
+            {TOPICS.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
-        {CONTACT_URL && (
-          <div className="field"><label htmlFor="c-email">Your email, for a reply (optional)</label><input id="c-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={254} autoComplete="email" /></div>
-        )}
       </div>
       {/* Hidden from people; bots fill it in. */}
       <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hp-field" />
       <div className="field">
-        <label htmlFor="c-msg">Message</label>
-        <textarea id="c-msg" rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Send a hello, share what's working, or tell me what to add next." maxLength={4000} />
+        <label htmlFor="c-msg">Message<Req /></label>
+        <textarea ref={msgRef} id="c-msg" rows={4} required value={msg} onChange={(e) => { setMsg(e.target.value); changed(); }} placeholder="Send a hello, share what's working, or tell me what to add next." maxLength={LIMITS.message} {...invalid("message")} />
       </div>
+      {problem && <div id="contact-problem" className="sync-error" role="alert">{problem.error}</div>}
+      {sentTo && <div className="small" role="status" style={{ color: "var(--good)" }}>Your message is on its way. I'll reply to {sentTo}.</div>}
       <div className="row">
-        <button type="submit" className="btn primary" disabled={busy || (!!CONTACT_URL && !msg.trim())}><WaveIcon /> {busy ? "Sending…" : "Send to the developer"}</button>
+        <button type="submit" className="btn primary" disabled={busy}><WaveIcon /> {busy ? "Sending…" : "Send"}</button>
         <button type="button" className="btn" onClick={copy}>Copy email address</button>
       </div>
-      {sent && <div className="small" role="status" style={{ color: "var(--good)" }}>Your message is on its way.</div>}
       <p className="muted small" style={{ margin: 0 }}>
-        {CONTACT_URL
-          ? <>This sends your message straight to <a href={`mailto:${DEV_EMAIL}`}>{DEV_EMAIL}</a>. Only what you type here is sent: never your progress or notes.</>
-          : <>This opens your own email app with the message ready to send to <a href={`mailto:${DEV_EMAIL}`}>{DEV_EMAIL}</a>. Nothing is sent until you press send there, and your progress data is never attached.</>}
+        <span className="req">*</span> Required. Your message goes straight to {DEV_EMAIL}. Only what you type here is sent: never your progress or notes.
       </p>
     </form>
   );
