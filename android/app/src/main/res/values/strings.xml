@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Cupcake Coffee Icecream</string>
-    <string name="title_activity_main">Cupcake Coffee Icecream</string>
+    <string name="app_name">CCI</string>
+    <string name="title_activity_main">CCI</string>
     <string name="package_name">app.cci.prep</string>
     <string name="custom_url_scheme">app.cci.prep</string>
 </resources>

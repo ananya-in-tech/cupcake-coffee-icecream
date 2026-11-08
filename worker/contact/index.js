@@ -1,9 +1,9 @@
 // Sends messages from the app's contact form to the developer's inbox through Cloudflare Email Routing.
 // Free: email to a verified Email Routing destination doesn't count toward any sending quota.
-// The inbox address lives only in this Worker's binding, never in the app.
+// The inbox addresses are a Worker secret (CONTACT_INBOX, comma-separated), never in the app or this repository.
 import { checkMessage } from "../../src/contactCheck.ts";
 
-const FROM = "website@ananya-in-tech.me";
+const FROM = "cci@ananya-in-tech.me";
 const RATE_WINDOW = 60; // seconds between messages from one address
 
 function cors(request, env) {
@@ -34,15 +34,20 @@ export default {
     await caches.default.put(key, new Response("1", { headers: { "cache-control": `max-age=${RATE_WINDOW}` } }));
 
     const m = checked.message;
+    if (!env.CONTACT_INBOX) return json(503, { error: "The contact form isn't set up yet. Email contact@ananya-in-tech.me" }, allow);
     try {
       await env.EMAIL.send({
-        from: { email: FROM, name: "Cupcake Coffee Icecream" },
-        // `to` is left out: the binding's destination_address is used.
-        replyTo: m.replyTo || undefined,
+        from: { email: FROM, name: "CCI" },
+        // Every inbox in the secret, comma-separated. Each must be a verified Email Routing destination.
+        to: env.CONTACT_INBOX.split(",").map((a) => a.trim()).filter(Boolean),
+        // The visitor's address when they give one; otherwise the public address, never the private inbox.
+        replyTo: m.replyTo || env.PUBLIC_REPLY_TO || undefined,
         subject: m.subject,
         text: m.text,
       });
     } catch (e) {
+      // The reason appears in `wrangler tail`, never to the visitor.
+      console.error("send failed", e?.code ?? "", e?.message ?? e);
       return json(502, { error: "The message couldn't be sent. Try again, or email contact@ananya-in-tech.me" }, allow);
     }
     return json(200, { ok: true }, allow);

@@ -70,12 +70,14 @@ Every footer (the landing page and the tracker pages) has a small **Send a hello
 
 ### The contact Worker (optional, free)
 
-[`worker/contact`](worker/contact) sends form messages through Cloudflare Email Routing to your own inbox. Emails to a verified Email Routing destination are free.
+[`worker/contact`](worker/contact) sends form messages through Cloudflare Email Routing to your own inbox. Emails to a verified Email Routing destination are free. It runs at `https://cci-contact.ananya19.workers.dev`.
 
-1. In Cloudflare → **Email → Email Routing → Destination addresses**, check the inbox that `contact@ananya-in-tech.me` forwards to is listed as verified.
-2. Put that inbox in `destination_address` in [`worker/contact/wrangler.jsonc`](worker/contact/wrangler.jsonc). It stays in the Worker, never in the app.
-3. Deploy it: `npx wrangler deploy --config worker/contact/wrangler.jsonc`.
-4. Put the Worker's address in `VITE_CONTACT_URL` in `.env.local` (and as a repository variable for the deployed site), then rebuild.
+1. In Cloudflare → **Email → Email Routing → Destination addresses**, check the inbox that `contact@ananya-in-tech.me` forwards to is verified.
+2. Deploy it: `npx wrangler deploy --config worker/contact/wrangler.jsonc`.
+3. Store the inboxes as a secret, so they never appear in this public repository: `npx wrangler secret put CONTACT_INBOX --config worker/contact/wrangler.jsonc`, entering one or more verified addresses separated by commas. When a visitor leaves no email, Reply-To is the public address in `PUBLIC_REPLY_TO`.
+4. Put the Worker's address in `VITE_CONTACT_URL` in `.env.local` and as a repository variable (**Settings → Secrets and variables → Actions → Variables**), then rebuild.
+
+To see why a message failed, run `npx wrangler tail --config worker/contact/wrangler.jsonc` and send one.
 
 It accepts only the listed sites, limits each address to one message a minute, and drops messages from bots that fill a hidden field.
 

@@ -30,7 +30,7 @@ jobs:
           # The site is served from /<repository name>/, so every link and asset is built relative to that.
           VITE_BASE: /${{ github.event.repository.name }}/
           # Absolute address for link previews, the canonical URL and sitemap.xml.
-          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          SITE_URL: https://ananya-in-tech.me/${{ github.event.repository.name }}/
           # Set these under Settings → Secrets and variables → Actions → Variables.
           # Without them the deployed site runs local-only (no sign-in).
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}

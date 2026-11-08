@@ -4,15 +4,19 @@
   "compatibility_date": "2026-11-01",
   "vars": {
     // Sites allowed to send: the website, local development, and the Android app (https://localhost).
-    "ALLOWED_ORIGINS": "https://ananya-in-tech.github.io,http://127.0.0.1:5173,https://localhost"
+    "ALLOWED_ORIGINS": "https://ananya-in-tech.me,https://ananya-in-tech.github.io,http://127.0.0.1:5173,https://localhost",
+    // The only address ever shown as Reply-To when a visitor leaves none. It's public on purpose.
+    "PUBLIC_REPLY_TO": "ananya.in.tech.19@gmail.com"
   },
   "send_email": [
     {
+      // Can only send to verified Email Routing destination addresses in this account.
       "name": "EMAIL",
-      // The verified destination address in Cloudflare Email Routing: the inbox that contact@ananya-in-tech.me
-      // forwards to. Email Routing → Destination addresses lists it. Replace this before deploying.
-      "destination_address": "YOUR-VERIFIED-INBOX@example.com",
-      "allowed_sender_addresses": ["website@ananya-in-tech.me"]
+      "allowed_sender_addresses": ["cci@ananya-in-tech.me"]
     }
   ]
+  // The inboxes messages go to are a secret, so they stay out of this public repository. Set them once with:
+  //   npx wrangler secret put CONTACT_INBOX --config worker/contact/wrangler.jsonc
+  // and enter one or more addresses, comma-separated. Each must be a verified destination in
+  // Cloudflare → Email → Email Routing → Destination addresses.
 }

@@ -5,7 +5,7 @@ import { ContactForm } from "../components/Hello";
 import { useEntry } from "../components/useEntry";
 import { PixelMark } from "../components/ui";
 import { SHEETS, sheetById } from "../data";
-import { DEV_EMAIL } from "../contact";
+import { CONTACT_URL, DEV_EMAIL } from "../contact";
 
 const REPO = "https://github.com/ananya-in-tech/cupcake-coffee-icecream";
 const dsa = sheetById("dsa")!;
@@ -38,7 +38,7 @@ export default function Developer() {
         <section className="dev-touch">
           <div className="dev-touch-copy">
             <h2 className="lp-h2">Start your prep<br /><em>with a hello</em></h2>
-            <p className="muted">Tell me what's working, what's missing, or which topic you'd like next. Messages open in your own email app, so you see exactly what gets sent.</p>
+            <p className="muted">Tell me what's working, what's missing, or which topic you'd like next. {CONTACT_URL ? "Messages come straight to my inbox, and I read every one." : "Messages open in your own email app, so you see exactly what gets sent."}</p>
             <div className="dev-proof">
               <span className="brand-mark" aria-hidden="true"><PixelMark /></span>
               <div>
