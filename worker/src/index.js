@@ -8,7 +8,14 @@ const CACHE_SECONDS = 3600;
 const USER_AGENT = "cupcake-coffee-icecream-helper";
 
 async function get(url) {
-  const res = await fetch(url, { headers: { "user-agent": USER_AGENT } });
+  const res = await fetch(url, {
+  headers: {
+    "user-agent": "Mozilla/5.0",
+    accept: "application/json,text/plain,*/*",
+    "accept-language": "en-US,en;q=0.9",
+    referer: "https://atcoder.jp/",
+    },
+  });
   if (!res.ok) throw new Error(`The site answered ${res.status}`);
   return res;
 }
